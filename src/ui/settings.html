@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="duckling-cyan">
+<head>
+<meta charset="UTF-8">
+<title>Einstellungen - Duckling Web</title>
+<style>
+/*__THEMES_CSS__*/
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%;
+  min-height: 100vh;
+  background: var(--bg-page);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 13px;
+}
+
+.layout {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 28px 24px 64px;
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  gap: 28px;
+  align-items: start;
+}
+
+.sidebar {
+  position: sticky;
+  top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px 12px;
+}
+
+.sidebar-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 6px 12px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 6px;
+}
+.sidebar-head img { width: 30px; height: 30px; border-radius: 8px; }
+.sidebar-head strong { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+
+.sidebar-search {
+  position: relative;
+  margin-bottom: 8px;
+}
+.sidebar-search input {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px 0 30px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  outline: none;
+}
+.sidebar-search input:focus { border-color: var(--accent); }
+.sidebar-search svg {
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.nav-group-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-dim);
+  padding: 8px 10px 3px;
+}
+
+.nav-tab {
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  cursor: pointer;
+  text-align: left;
+  transition: background 120ms ease, color 120ms ease;
+}
+.nav-tab-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.nav-tab svg { flex-shrink: 0; opacity: 0.85; }
+.nav-tab:hover { background: var(--bg-input); color: var(--text); }
+.nav-tab.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: rgba(0, 210, 255, 0.28);
+  font-weight: 600;
+}
+.nav-badge {
+  font-size: 10.5px;
+  font-family: var(--font-mono);
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--bg-input);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+}
+
+.panel { display: none; flex-direction: column; gap: 16px; }
+.panel.active { display: flex; }
+
+.panel-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.panel-title { font-size: 21px; font-weight: 700; letter-spacing: -0.01em; }
+.panel-desc { color: var(--text-muted); font-size: 13px; margin-top: 4px; }
+
+.card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.card-title { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.setting-row:first-of-type { border-top: none; padding-top: 0; }
+.setting-label { font-weight: 500; font-size: 13px; }
+.setting-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; line-height: 1.45; }
+
+.text-input, .select-input {
+  height: 35px;
+  min-width: 240px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  outline: none;
+}
+.text-input:focus, .select-input:focus { border-color: var(--accent); }
+
+.css-editor {
+  width: 100%;
+  min-height: 150px;
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  resize: vertical;
+  outline: none;
+}
+.css-editor:focus { border-color: var(--accent); }
+
+.switch {
+  width: 42px;
+  height: 24px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  position: relative;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  transition: transform 150ms ease, background 150ms ease;
+}
+.switch.on { background: var(--accent-soft); border-color: var(--accent); }
+.switch.on::after { transform: translateX(18px); background: var(--accent); }
+
+.btn {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn:hover { border-color: var(--accent); background: var(--bg-surface-hover); }
+.btn.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.btn.danger:hover { border-color: var(--danger); color: var(--danger); }
+
+.themes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+.theme-card {
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+}
+.theme-card:hover { border-color: var(--accent); }
+.theme-card.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+.theme-dot { width: 13px; height: 13px; border-radius: 50%; flex-shrink: 0; }
+
+.colors-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 10px;
+}
+.color-picker-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  font-size: 12px;
+  cursor: pointer;
+}
+.color-picker-item input[type="color"] {
+  width: 32px;
+  height: 24px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.engine-list, .import-list { display: flex; flex-direction: column; gap: 8px; }
+.engine-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  cursor: pointer;
+}
+.engine-row:hover { border-color: var(--accent); }
+.engine-row.active { border-color: var(--accent); background: var(--accent-soft); }
+.engine-left { display: flex; align-items: center; gap: 10px; }
+.engine-left img { width: 16px; height: 16px; border-radius: 3px; }
+.shortcut-tag {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  color: var(--accent);
+}
+
+.import-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+}
+.import-checks { display: flex; align-items: center; gap: 12px; font-size: 12px; color: var(--text-muted); }
+.import-checks label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+
+.pw-table, .favtab-table { display: flex; flex-direction: column; gap: 8px; }
+.pw-row {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+}
+.favtab-row {
+  display: grid;
+  grid-template-columns: 28px 1fr 1.6fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+}
+.favtab-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  object-fit: contain;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+}
+
+.stat-pills { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+.stat-pill {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.stat-pill span { font-size: 11.5px; color: var(--text-muted); }
+.stat-pill strong { font-size: 18px; font-weight: 700; color: var(--accent); font-family: var(--font-mono); }
+
+.toast {
+  position: fixed;
+  bottom: 22px;
+  right: 24px;
+  padding: 10px 16px;
+  border-radius: 9px;
+  background: var(--bg-surface);
+  border: 1px solid var(--accent);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease;
+  z-index: 99;
+}
+.toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-head">
+      <img src="/assets/Duck.png" alt="Duckling">
+      <div>
+        <strong>ducklingWeb</strong>
+        <div style="font-size:11px;color:var(--text-muted)">Control Center</div>
+      </div>
+    </div>
+
+    <div class="sidebar-search">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" id="settings-search" placeholder="Einstellung suchen...">
+    </div>
+
+    <div class="nav-group-label">Browser &amp; UI</div>
+    <button class="nav-tab active" data-tab="general">
+      <span class="nav-tab-left">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Allgemein &amp; Leiste</span>
+      </span>
+    </button>
+    <button class="nav-tab" data-tab="landing">
+      <span class="nav-tab-left">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/></svg>
+        <span>Startseite (New Tab)</span>
+      </span>
+    </button>
+    <button class="nav-tab" data-tab="favtabs">
+      <span class="nav-tab-left">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+        <span>Fav-Tabs &amp; Favoriten</span>
+      </span>
+      <span class="nav-badge" id="badge-fav-count">0</span>
+    </button>
+    <button class="nav-tab" data-tab="appearance">
+      <span class="nav-tab-left">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+        <span>Themes &amp; Farben</span>
+      </span>
+    </button>
+
+    <div class="nav-group-label">Suche &amp; Schutz</div>
+    <button class="nav-tab" data-tab="search">
+      <span class="nav-tab-left">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <span>Suchmaschinen</span>
+      </span>
+    </button>
+    <button class="nav-tab" data-tab="privacy">
+      <span class="nav-tab-left">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span>Datenschutz &amp; Schutz</span>
+      </span>
+    </button>
+    <button class="nav-tab" data-tab="passwords">
+      <span class="nav-tab-left">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <span>Passwörter (Lokal)</span>
+      </span>
+      <span class="nav-badge" id="badge-pw-count">0</span>
+    </button>
+
+    <div class="nav-group-label">System &amp; Daten</div>
+    <button class="nav-tab" data-tab="performance">
+      <span class="nav-tab-left">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        <span>Leistung &amp; RAM</span>
+      </span>
+    </button>
+    <button class="nav-tab" data-tab="import">
+      <span class="nav-tab-left">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span>Daten importieren</span>
+      </span>
+    </button>
+    <button class="nav-tab" data-tab="about">
+      <span class="nav-tab-left">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        <span>System &amp; Info</span>
+      </span>
+    </button>
+
+    <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border)">
+      <button class="nav-tab" id="btn-open-extensions" style="width:100%">
+        <span class="nav-tab-left">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/></svg>
+          <span>Erweiterungen (.xpi / Studio)</span>
+        </span>
+      </button>
+    </div>
+  </aside>
+
+  <main id="settings-main">
+    <!-- Allgemein -->
+    <section class="panel active" id="panel-general">
+      <div class="panel-header">
+        <div>
+          <h1 class="panel-title">Allgemein &amp; Navigationsleiste</h1>
+          <p class="panel-desc">Startverhalten, sichtbare Browser-Buttons, Lesezeichenleiste und Download-Ordner anpassen.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Start &amp; Downloads</div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Startseite / Home-Button</div>
+            <div class="setting-sub">Adresse die beim Klick auf das Home-Symbol oder beim Start geladen wird</div>
+          </div>
+          <div style="display:flex;gap:6px">
+            <input class="text-input" id="inp-homepage" placeholder="duckling://newtab">
+            <button class="btn" type="button" id="btn-reset-homepage" title="Auf Duckling Startseite setzen">Standard</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Download-Ordner</div>
+            <div class="setting-sub">Lokales Zielverzeichnis für alle heruntergeladenen Dateien</div>
+          </div>
+          <input class="text-input" id="inp-download-dir">
+        </div>
+        <div style="display:flex;justify-content:flex-end;padding-top:4px">
+          <button class="btn primary" id="btn-save-general" type="button">Änderungen speichern</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Oberfläche &amp; Leisten</div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Lesezeichenleiste unter der Adressleiste anzeigen</div>
+            <div class="setting-sub">Zeigt deine gespeicherten Fav-Tabs direkt für 1-Klick-Zugriff an</div>
+          </div>
+          <button class="switch" id="sw-bookmarks" type="button"></button>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Browser-Shortcut-Icons in der oberen Leiste</div>
+            <div class="setting-sub">Downloads, Chronik &amp; Einstellungen zusätzlich direkt neben der Adressleiste einblenden</div>
+          </div>
+          <button class="switch" id="sw-browser-shortcuts" type="button"></button>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Kompakte Tab-Leiste</div>
+            <div class="setting-sub">Reduziert die Höhe der Tab-Leiste für mehr vertikalen Platz auf Websites</div>
+          </div>
+          <button class="switch" id="sw-compact" type="button"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Startseite (New Tab) -->
+    <section class="panel" id="panel-landing">
+      <div class="panel-header">
+        <div>
+          <h1 class="panel-title">Startseite (Landing Page) anpassen</h1>
+          <p class="panel-desc">Bestimme welche Elemente und Effekte auf deiner Duckling Startseite sichtbar sind.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Elemente auf der Startseite</div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Logo &amp; „ducklingWeb“-Schriftzug anzeigen</div>
+            <div class="setting-sub">Blendet das Duckling-Emblem und den festen Markenschriftzug ein oder aus</div>
+          </div>
+          <button class="switch" id="sw-land-hero" type="button"></button>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Zentrale Suchleiste anzeigen</div>
+            <div class="setting-sub">Schnellsuche mit direktem Suchmaschinen-Umschalter per Icon-Klick</div>
+          </div>
+          <button class="switch" id="sw-land-search" type="button"></button>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Uhrzeit &amp; Datum anzeigen</div>
+            <div class="setting-sub">Dezente Echtzeit-Uhr oberhalb des Logos</div>
+          </div>
+          <button class="switch" id="sw-land-clock" type="button"></button>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Gespeicherte Fav-Tabs auf der Startseite</div>
+            <div class="setting-sub">Zeigt deine Favoriten-Kacheln unterhalb der Suchleiste</div>
+          </div>
+          <button class="switch" id="sw-land-favs" type="button"></button>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Interne Browser-Bereiche (Downloads, Chronik, Erweiterungen)</div>
+            <div class="setting-sub">Zeigt Schnellzugriffs-Kacheln für interne Funktionen auf der Startseite</div>
+          </div>
+          <button class="switch" id="sw-land-tiles" type="button"></button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Interaktive Effekte</div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Wasser-Paddel / Ripple-Effekt</div>
+            <div class="setting-sub">Animierte konzentrische Wasserwellen bei Mausbewegung und Klicks auf der Startseite</div>
+          </div>
+          <button class="switch" id="sw-land-ripple" type="button"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Fav-Tabs & Favoriten -->
+    <section class="panel" id="panel-favtabs">
+      <div class="panel-header">
+        <div>
+          <h1 class="panel-title">Fav-Tabs &amp; Favoriten verwalten</h1>
+          <p class="panel-desc">Bearbeite Namen und Adressen deiner gespeicherten Favoriten-Tabs oder füge neue hinzu.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">+ Neuen Fav-Tab hinzufügen</div>
+        <div style="display:grid;grid-template-columns:1fr 1.6fr auto;gap:10px;align-items:center">
+          <input class="text-input" id="fav-new-title" placeholder="Name (z. B. Netflix oder GitHub)">
+          <input class="text-input" id="fav-new-url" placeholder="Adresse (z. B. https://www.netflix.com)">
+          <button class="btn primary" id="btn-add-favtab" type="button">Hinzufügen</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+          <div class="card-title">Gespeicherte Fav-Tabs bearbeiten</div>
+          <input class="text-input" id="fav-filter-inp" placeholder="Fav-Tabs filtern..." style="min-width:200px;height:32px">
+        </div>
+        <div class="favtab-table" id="favtabs-list"></div>
+      </div>
+    </section>
+
+    <!-- Leistung -->
+    <section class="panel" id="panel-performance">
+      <div class="panel-header">
+        <div>
+          <h1 class="panel-title">Leistung &amp; Speicher (RAM)</h1>
+          <p class="panel-desc">Inaktive Tabs automatisch in den Standby-Modus versetzen, GPU-Beschleunigung und Animationen steuern.</p>
+        </div>
+      </div>
+
+      <div class="stat-pills" id="perf-stats">
+        <div class="stat-pill"><span>Aktive WebViews im RAM</span><strong id="stat-awake">-</strong></div>
+        <div class="stat-pill"><span>Pausierte Standby-Tabs</span><strong id="stat-sleeping">0</strong></div>
+      </div>
+
+      <div class="card">
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Inaktive Tabs automatisch pausieren (Tab-Sleep)</div>
+            <div class="setting-sub">Entlädt Hintergrund-Tabs nach Zeitlimit und lädt sie beim Anklicken verlustfrei neu</div>
+          </div>
+          <select class="select-input" id="sel-tab-sleep">
+            <option value="0">Deaktiviert</option>
+            <option value="5">Nach 5 Minuten</option>
+            <option value="15">Nach 15 Minuten (Empfohlen)</option>
+            <option value="30">Nach 30 Minuten</option>
+            <option value="60">Nach 60 Minuten</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Hardware-Beschleunigung (GPU &amp; DMA-BUF)</div>
+            <div class="setting-sub">Nutzt GPU-Compositing auf Windows (WebView2) und Arch Linux / KDE Wayland (WebKitGTK)</div>
+          </div>
+          <button class="switch" id="sw-hw-accel" type="button"></button>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Animationen &amp; Übergänge reduzieren</div>
+            <div class="setting-sub">Deaktiviert UI-Übergänge und Canvas-Animationen für minimale CPU/GPU-Last</div>
+          </div>
+          <button class="switch" id="sw-reduce-anim" type="button"></button>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:4px">
+          <button class="btn primary" id="btn-sleep-now" type="button">Hintergrund-Tabs jetzt in Standby versetzen</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Suche -->
+    <section class="panel" id="panel-search">
+      <div class="panel-header">
+        <div>
+          <h1 class="panel-title">Suchmaschinen &amp; Shortcuts</h1>
+          <p class="panel-desc">Wähle deine Standard-Suchmaschine für die Adressleiste und Startseite.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Standard-Suchmaschine</div>
+        <div class="engine-list" id="engine-list"></div>
+      </div>
+    </section>
+
+    <!-- Datenschutz -->
+    <section class="panel" id="panel-privacy">
+      <div class="panel-header">
+        <div>
+          <h1 class="panel-title">Datenschutz, Sicherheit &amp; Streaming</h1>
+          <p class="panel-desc">Integrierter Tracker-Blocker, HTTPS-First-Modus, Streaming-Kompatibilität und 100% lokale Datenhaltung.</p>
+        </div>
+      </div>
+
+      <div class="stat-pills">
+        <div class="stat-pill"><span>Blockierte Tracker gesamt</span><strong id="stat-blocked">0</strong></div>
+        <div class="stat-pill"><span>HTTPS-Upgrades gesamt</span><strong id="stat-https">0</strong></div>
+        <div class="stat-pill"><span>Streaming &amp; DRM (Netflix/MSE)</span><strong style="color:var(--ok)">Aktiv</strong></div>
+      </div>
+
+      <div class="card" style="border-left: 3px solid var(--ok); background: var(--bg-surface)">
+        <div style="font-weight:700;color:var(--ok)">100% Lokale Datenkontrolle &amp; Streaming-Fix</div>
+        <div class="setting-sub" style="font-size:12.5px;color:var(--text-muted);line-height:1.5">
+          Alle Passwörter, Chronik-Einträge, Fav-Tabs und Einstellungen werden ausschließlich lokal auf deinem Gerät gespeichert. Gleichzeitig entpackt der Smart-Redirect-Schutz Werbe-Weiterleitungen direkt zur Zielseite (z. B. Netflix), ohne Streaming-Handshakes zu blockieren.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Duckling Shield Tracker-Blocker</div>
+            <div class="setting-sub">Blockiert bekannte Analyse-, Tracking- und Werbedomains im Hintergrund</div>
+          </div>
+          <button class="switch" id="sw-tracker" type="button"></button>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">HTTPS-First-Modus</div>
+            <div class="setting-sub">Automatisches Upgrade von unverschlüsseltem http:// auf sicheres https:// (außer localhost/LAN)</div>
+          </div>
+          <button class="switch" id="sw-https" type="button"></button>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Beim Beenden private Chronik automatisch leeren</div>
+            <div class="setting-sub">Löscht gespeicherte Verlaufsdaten beim Schließen von ducklingWeb</div>
+          </div>
+          <button class="switch" id="sw-clear-exit" type="button"></button>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Nach Login nach lokalem Speichern von Passwörtern fragen</div>
+            <div class="setting-sub">Zeigt einen Speichern-Hinweis bei sicheren HTTPS-Logins</div>
+          </div>
+          <button class="switch" id="sw-save-pw" type="button"></button>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Browsing-Chronik jetzt löschen</div>
+            <div class="setting-sub">Entfernt alle gespeicherten Verlaufseinträge sofort</div>
+          </div>
+          <button class="btn danger" id="btn-clear-history" type="button">Chronik leeren</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Daten importieren -->
+    <section class="panel" id="panel-import">
+      <div class="panel-header">
+        <div>
+          <h1 class="panel-title">Browser-Daten importieren</h1>
+          <p class="panel-desc">Lesezeichen und Chronik aus Firefox, LibreWolf, Chrome, Edge, Brave, Vivaldi oder Chromium übernehmen.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div class="card-title">Erkannte lokale Browser-Profile</div>
+          <button class="btn" id="btn-rescan-browsers" type="button">Erneut scannen</button>
+        </div>
+        <div class="import-list" id="detected-browsers-list"></div>
+        <div id="import-status" style="font-size:12.5px;color:var(--ok);min-height:18px"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Manuell aus Datei importieren</div>
+        <div class="setting-sub">Unterstützt Firefox Netscape <code>bookmarks.html</code> sowie Chromium <code>Bookmarks</code> JSON-Dateien.</div>
+        <div>
+          <label class="btn primary" style="cursor:pointer">
+            Lesezeichen-Datei (.html / Bookmarks) wählen
+            <input type="file" id="inp-import-file" accept=".html,.htm,.json,*" style="display:none">
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- Passwoerter -->
+    <section class="panel" id="panel-passwords">
+      <div class="panel-header">
+        <div>
+          <h1 class="panel-title">Gespeicherte Passwörter (Lokal)</h1>
+          <p class="panel-desc">Lokale Zugangsdaten auf diesem Gerät einsehen, kopieren oder manuell hinzufügen.</p>
+        </div>
+      </div>
+      <div class="card" style="border-left: 3px solid var(--ok); background: var(--bg-surface)">
+        <div style="font-weight:700;color:var(--ok)">Offline-Passwortspeicher auf diesem Gerät</div>
+        <div class="setting-sub" style="font-size:12.5px;color:var(--text-muted);line-height:1.5">
+          Zugangsdaten verbleiben ausschließlich im lokalen Profilverzeichnis deines Systems (<code style="color:var(--accent);font-family:var(--font-mono)">passwords.json</code>) und verlassen niemals dein Gerät.
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">+ Zugangsdaten manuell speichern</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <input class="text-input" id="pw-origin" placeholder="https://www.netflix.com" style="flex:1;min-width:160px">
+          <input class="text-input" id="pw-user" placeholder="Benutzername / E-Mail" style="flex:1;min-width:140px">
+          <input class="text-input" id="pw-secret" type="password" placeholder="Passwort" style="flex:1;min-width:120px">
+          <button class="btn primary" id="btn-add-pw" type="button">Hinzufügen</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Gespeicherte Logins</div>
+        <div class="pw-table" id="pw-table"></div>
+      </div>
+    </section>
+
+    <!-- Darstellung & Farben -->
+    <section class="panel" id="panel-appearance">
+      <div class="panel-header">
+        <div>
+          <h1 class="panel-title">Themes, eigene Farben &amp; userChrome.css</h1>
+          <p class="panel-desc">Wähle aus 13 Themes, definiere eigene Farben oder gestalte die Chrome-UI mit CSS.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Fertige Farbschemata</div>
+        <div class="themes-grid" id="themes-grid"></div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Tabduckling Cyan-Rahmenakzent</div>
+            <div class="setting-sub">Akzentstreifen entlang der oberen Browser-Kante</div>
+          </div>
+          <button class="switch" id="sw-cyan-frame" type="button"></button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="setting-row" style="border-top:none;padding-top:0">
+          <div>
+            <div class="card-title">Eigene Benutzer-Farben (User-Defined Colors)</div>
+            <div class="setting-sub">Überschreibt die Oberflächenfarben des aktiven Themes in Echtzeit</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <button class="btn" id="btn-reset-colors" type="button">Zurücksetzen</button>
+            <button class="switch" id="sw-custom-colors" type="button"></button>
+          </div>
+        </div>
+        <div class="colors-grid">
+          <label class="color-picker-item"><span>Tab-Leiste</span><input type="color" id="col-tabstrip"></label>
+          <label class="color-picker-item"><span>Navigationsleiste</span><input type="color" id="col-chrome"></label>
+          <label class="color-picker-item"><span>Karten &amp; Menüs</span><input type="color" id="col-surface"></label>
+          <label class="color-picker-item"><span>Seiten-Hintergrund</span><input type="color" id="col-page"></label>
+          <label class="color-picker-item"><span>Textfarbe</span><input type="color" id="col-text"></label>
+          <label class="color-picker-item"><span>Akzentfarbe</span><input type="color" id="col-accent"></label>
+        </div>
+      </div>
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+          <div>
+            <div class="card-title">Benutzerdefiniertes userChrome.css</div>
+            <div class="setting-sub">Live-Styling für Tab-Leiste, Adressleiste und Chrome-Elemente wie in Firefox</div>
+          </div>
+          <div style="display:flex;gap:6px">
+            <button class="btn" id="btn-css-preset" type="button">Vorlage einfügen</button>
+            <button class="btn primary" id="btn-apply-css" type="button">CSS anwenden</button>
+          </div>
+        </div>
+        <textarea class="css-editor" id="css-editor" placeholder="/* Beispiel: .tab-item.active { border-radius: 10px 10px 0 0; } */"></textarea>
+      </div>
+    </section>
+
+    <!-- System & Info -->
+    <section class="panel" id="panel-about">
+      <div class="panel-header">
+        <div>
+          <h1 class="panel-title">System &amp; Über ducklingWeb</h1>
+          <p class="panel-desc">Architektur-Status für Windows, Arch Linux (KDE Plasma) und DucklingOS.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Browser-Spezifikationen</div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Version &amp; Architektur</div>
+            <div class="setting-sub">Nativer Rust Full-Stack Browser (Tao + Wry Multi-WebView Engine)</div>
+          </div>
+          <span class="shortcut-tag">v1.0.0 Native Rust</span>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Plattform-Unterstützung (1:1 Build)</div>
+            <div class="setting-sub">Windows 10/11 (WebView2) &amp; Arch Linux / DucklingOS mit KDE Plasma (WebKitGTK 4.1 Wayland/X11)</div>
+          </div>
+          <span class="shortcut-tag" id="lbl-platform">Aktiv</span>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Entwickelt von</div>
+            <div class="setting-sub">The duckling Group — Open Source Repository auf GitHub</div>
+          </div>
+          <button class="btn" type="button" id="btn-open-github">GitHub Repo öffnen</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast">Gespeichert</div>
+
+<script>
+/*__THEME_JS__*/
+(function() {
+  const THEMES = [
+    { id: "duckling-cyan", name: "Duckling Cyan", color: "#00d2ff" },
+    { id: "midnight", name: "Midnight", color: "#38bdf8" },
+    { id: "nord", name: "Nord", color: "#88c0d0" },
+    { id: "catppuccin", name: "Catppuccin", color: "#89dceb" },
+    { id: "dracula", name: "Dracula", color: "#bd93f9" },
+    { id: "tokyo-night", name: "Tokyo Night", color: "#7aa2f7" },
+    { id: "gruvbox", name: "Gruvbox", color: "#fabd2f" },
+    { id: "solarized-dark", name: "Solarized Dark", color: "#2aa198" },
+    { id: "rose-pine", name: "Rose Pine", color: "#ebbcba" },
+    { id: "monokai", name: "Monokai", color: "#a6e22e" },
+    { id: "forest", name: "Forest", color: "#2dd4bf" },
+    { id: "paper", name: "Paper Hell", color: "#0284c7" },
+    { id: "warm-sand", name: "Warm Sand", color: "#0f766e" }
+  ];
+
+  let settings = {};
+  let engines = [];
+  let passwords = [];
+  let bookmarks = [];
+  let detectedBrowsers = [];
+  let revealedIds = new Set();
+  let activeTabKey = "general";
+
+  function send(cmd, extra = {}) {
+    if (window.ipc) {
+      window.ipc.postMessage(JSON.stringify({ cmd, ...extra }));
+    }
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 1700);
+  }
+
+  function activateTab(tabKey) {
+    const btn = document.querySelector(`.nav-tab[data-tab="${tabKey}"]`);
+    const panel = document.getElementById("panel-" + tabKey);
+    if (!btn || !panel) return;
+    activeTabKey = tabKey;
+    document.getElementById("settings-search").value = "";
+    document.querySelectorAll(".nav-tab[data-tab]").forEach(x => x.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach(x => {
+      x.classList.remove("active");
+      x.style.display = "";
+    });
+    btn.classList.add("active");
+    panel.classList.add("active");
+  }
+
+  document.querySelectorAll(".nav-tab[data-tab]").forEach(btn => {
+    btn.onclick = () => activateTab(btn.dataset.tab);
+  });
+
+  // Live search across all settings panels
+  document.getElementById("settings-search").addEventListener("input", (e) => {
+    const q = e.target.value.trim().toLowerCase();
+    const panels = document.querySelectorAll(".panel");
+    if (!q) {
+      panels.forEach(p => {
+        p.style.display = "";
+        p.classList.toggle("active", p.id === "panel-" + activeTabKey);
+      });
+      return;
+    }
+    panels.forEach(p => {
+      const text = (p.textContent || "").toLowerCase();
+      p.style.display = text.includes(q) ? "flex" : "none";
+    });
+  });
+
+  if (location.hash) {
+    const h = location.hash.replace("#", "").trim();
+    if (h) activateTab(h);
+  }
+
+  document.getElementById("btn-open-extensions").onclick = () => {
+    send("open_internal", { url: "duckling://extensions" });
+  };
+  document.getElementById("btn-open-github").onclick = () => {
+    send("open_in_new_tab", { url: "https://github.com/The-duckling-Group/ducklingWeb" });
+  };
+
+  function setSwitch(id, val) {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle("on", !!val);
+  }
+
+  function saveSettingsPatch(patch) {
+    settings = { ...settings, ...patch };
+    send("update_settings", { settings });
+    showToast("Einstellungen gespeichert");
+  }
+
+  function patchPerformance(patch) {
+    const performance = { ...(settings.performance || {}), ...patch };
+    saveSettingsPatch({ performance });
+  }
+
+  function patchLanding(patch) {
+    const landing = { ...(settings.landing || {}), ...patch };
+    saveSettingsPatch({ landing });
+  }
+
+  function patchCustomColors(patch) {
+    const custom_colors = { ...(settings.custom_colors || {}), ...patch };
+    saveSettingsPatch({ custom_colors });
+  }
+
+  document.getElementById("sw-browser-shortcuts").onclick = () => saveSettingsPatch({ show_browser_shortcut_buttons: !settings.show_browser_shortcut_buttons });
+  document.getElementById("sw-bookmarks").onclick = () => saveSettingsPatch({ show_bookmarks_bar: !settings.show_bookmarks_bar });
+  document.getElementById("sw-compact").onclick = () => saveSettingsPatch({ compact_tabs: !settings.compact_tabs });
+  document.getElementById("sw-tracker").onclick = () => saveSettingsPatch({ tracker_blocker: !settings.tracker_blocker });
+  document.getElementById("sw-https").onclick = () => saveSettingsPatch({ https_first: !settings.https_first });
+  document.getElementById("sw-clear-exit").onclick = () => saveSettingsPatch({ clear_on_exit: !settings.clear_on_exit });
+  document.getElementById("sw-save-pw").onclick = () => saveSettingsPatch({ save_passwords: !settings.save_passwords });
+  document.getElementById("sw-cyan-frame").onclick = () => saveSettingsPatch({ cyan_frame: !settings.cyan_frame });
+
+  // Landing Page switches in Settings
+  document.getElementById("sw-land-hero").onclick = () => {
+    const cur = !(settings.landing && settings.landing.show_hero_logo === false);
+    patchLanding({ show_hero_logo: !cur });
+  };
+  document.getElementById("sw-land-search").onclick = () => {
+    const cur = !(settings.landing && settings.landing.show_search === false);
+    patchLanding({ show_search: !cur });
+  };
+  document.getElementById("sw-land-clock").onclick = () => {
+    const cur = !!(settings.landing && settings.landing.show_clock);
+    patchLanding({ show_clock: !cur });
+  };
+  document.getElementById("sw-land-favs").onclick = () => {
+    const cur = !(settings.landing && settings.landing.show_favorites === false);
+    patchLanding({ show_favorites: !cur });
+  };
+  document.getElementById("sw-land-tiles").onclick = () => {
+    const cur = !!(settings.landing && settings.landing.show_browser_tiles);
+    patchLanding({ show_browser_tiles: !cur });
+  };
+  document.getElementById("sw-land-ripple").onclick = () => {
+    const cur = !(settings.landing && settings.landing.water_ripple_enabled === false);
+    patchLanding({ water_ripple_enabled: !cur });
+  };
+
+  document.getElementById("sel-tab-sleep").onchange = (e) => {
+    patchPerformance({ tab_sleep_minutes: parseInt(e.target.value, 10) || 0 });
+  };
+  document.getElementById("sw-hw-accel").onclick = () => {
+    const cur = !(settings.performance && settings.performance.hardware_acceleration === false);
+    patchPerformance({ hardware_acceleration: !cur });
+  };
+  document.getElementById("sw-reduce-anim").onclick = () => {
+    const cur = !!(settings.performance && settings.performance.reduce_animations);
+    patchPerformance({ reduce_animations: !cur });
+  };
+  document.getElementById("btn-sleep-now").onclick = () => {
+    send("sleep_tabs_now");
+    showToast("Hintergrund-Tabs pausiert");
+  };
+
+  document.getElementById("sw-custom-colors").onclick = () => {
+    const cur = !!(settings.custom_colors && settings.custom_colors.enabled);
+    patchCustomColors({ enabled: !cur });
+  };
+  document.getElementById("btn-reset-colors").onclick = () => {
+    saveSettingsPatch({
+      custom_colors: {
+        enabled: false,
+        bg_tabstrip: "#0a0f18",
+        bg_chrome: "#111826",
+        bg_surface: "#161f30",
+        bg_page: "#0c121e",
+        text: "#e7eef8",
+        accent: "#00d2ff"
+      }
+    });
+  };
+
+  [
+    ["col-tabstrip", "bg_tabstrip"],
+    ["col-chrome", "bg_chrome"],
+    ["col-surface", "bg_surface"],
+    ["col-page", "bg_page"],
+    ["col-text", "text"],
+    ["col-accent", "accent"]
+  ].forEach(([elId, key]) => {
+    document.getElementById(elId).onchange = (e) => {
+      patchCustomColors({ enabled: true, [key]: e.target.value });
+    };
+  });
+
+  document.getElementById("btn-reset-homepage").onclick = () => {
+    document.getElementById("inp-homepage").value = "duckling://newtab";
+    saveSettingsPatch({ homepage: "duckling://newtab" });
+  };
+
+  document.getElementById("btn-save-general").onclick = () => {
+    saveSettingsPatch({
+      homepage: document.getElementById("inp-homepage").value.trim() || "duckling://newtab",
+      download_dir: document.getElementById("inp-download-dir").value.trim()
+    });
+  };
+
+  document.getElementById("btn-add-favtab").onclick = () => {
+    const title = document.getElementById("fav-new-title").value.trim();
+    const url = document.getElementById("fav-new-url").value.trim();
+    if (!url) {
+      showToast("Bitte eine Adresse angeben");
+      return;
+    }
+    send("add_bookmark_manual", { title, url });
+    document.getElementById("fav-new-title").value = "";
+    document.getElementById("fav-new-url").value = "";
+    showToast("Fav-Tab hinzugefügt");
+  };
+
+  document.getElementById("fav-filter-inp").addEventListener("input", () => {
+    renderFavTabs();
+  });
+
+  document.getElementById("btn-clear-history").onclick = () => {
+    send("clear_history");
+    showToast("Chronik geleert");
+  };
+
+  document.getElementById("btn-rescan-browsers").onclick = () => send("detect_browsers");
+  document.getElementById("inp-import-file").addEventListener("change", (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      send("import_bookmarks_file", { filename: f.name, content: String(reader.result || "") });
+    };
+    reader.readAsText(f);
+    e.target.value = "";
+  });
+
+  document.getElementById("btn-add-pw").onclick = () => {
+    const origin = document.getElementById("pw-origin").value.trim();
+    const username = document.getElementById("pw-user").value.trim();
+    const password = document.getElementById("pw-secret").value;
+    if (!origin || !username || !password) return;
+    send("add_password", { origin, username, password });
+    document.getElementById("pw-origin").value = "";
+    document.getElementById("pw-user").value = "";
+    document.getElementById("pw-secret").value = "";
+    showToast("Passwort lokal gespeichert");
+  };
+
+  document.getElementById("btn-css-preset").onclick = () => {
+    document.getElementById("css-editor").value =
+`/* Duckling Web userChrome.css Vorlage */
+.tab-item.active {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 12px rgba(0, 210, 255, 0.2);
+}
+.omnibox-wrap {
+  border-radius: 999px !important;
+}`;
+  };
+
+  document.getElementById("btn-apply-css").onclick = () => {
+    saveSettingsPatch({ custom_css: document.getElementById("css-editor").value });
+  };
+
+  function renderEngines() {
+    const list = document.getElementById("engine-list");
+    list.innerHTML = "";
+    engines.forEach(eng => {
+      const row = document.createElement("div");
+      row.className = "engine-row" + (settings.search_engine === eng.key ? " active" : "");
+      row.innerHTML = `
+        <div class="engine-left">
+          <img src="${eng.favicon}" alt="" onerror="this.style.display='none'">
+          <div>
+            <div style="font-weight:600">${eng.name}</div>
+            <div style="font-size:11px;color:var(--text-muted)">${eng.template}</div>
+          </div>
+        </div>
+        <span class="shortcut-tag">${eng.shortcut}</span>`;
+      row.onclick = () => saveSettingsPatch({ search_engine: eng.key });
+      list.appendChild(row);
+    });
+  }
+
+  function renderThemes() {
+    const grid = document.getElementById("themes-grid");
+    grid.innerHTML = "";
+    THEMES.forEach(th => {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "theme-card" + (settings.theme === th.id ? " active" : "");
+      card.innerHTML = `<span class="theme-dot" style="background:${th.color}"></span><span>${th.name}</span>`;
+      card.onclick = () => saveSettingsPatch({ theme: th.id });
+      grid.appendChild(card);
+    });
+  }
+
+  function renderDetectedBrowsers() {
+    const list = document.getElementById("detected-browsers-list");
+    list.innerHTML = "";
+    if (!detectedBrowsers || detectedBrowsers.length === 0) {
+      list.innerHTML = '<div style="color:var(--text-muted);font-size:12px">Keine externen Browser-Profile gefunden. Du kannst unten eine Lesezeichen-Datei direkt importieren.</div>';
+      return;
+    }
+    detectedBrowsers.forEach((b, idx) => {
+      const row = document.createElement("div");
+      row.className = "import-card";
+      row.innerHTML = `
+        <div>
+          <div style="font-weight:700">${b.browser_name} (${b.profile_name})</div>
+          <div style="font-size:11px;color:var(--text-muted)">${b.profile_path}</div>
+        </div>
+        <div class="import-checks">
+          ${b.has_bookmarks ? `<label><input type="checkbox" id="imp-bm-${idx}" checked> Lesezeichen</label>` : ""}
+          ${b.has_history ? `<label><input type="checkbox" id="imp-hist-${idx}" checked> Chronik</label>` : ""}
+          <button class="btn primary" id="imp-go-${idx}" type="button">Importieren</button>
+        </div>`;
+      list.appendChild(row);
+      document.getElementById(`imp-go-${idx}`).onclick = () => {
+        const bmCb = document.getElementById(`imp-bm-${idx}`);
+        const hiCb = document.getElementById(`imp-hist-${idx}`);
+        send("import_browser_profile", {
+          kind: b.kind,
+          profile_path: b.profile_path,
+          bookmarks: bmCb ? bmCb.checked : false,
+          history: hiCb ? hiCb.checked : false
+        });
+      };
+    });
+  }
+
+  function renderFavTabs() {
+    const list = document.getElementById("favtabs-list");
+    const badge = document.getElementById("badge-fav-count");
+    if (badge) badge.textContent = String((bookmarks || []).length);
+    if (!list) return;
+    list.innerHTML = "";
+    const filterQ = (document.getElementById("fav-filter-inp").value || "").trim().toLowerCase();
+    const filtered = (bookmarks || []).filter(b => {
+      if (!filterQ) return true;
+      return (b.title || "").toLowerCase().includes(filterQ) || (b.url || "").toLowerCase().includes(filterQ);
+    });
+
+    if (filtered.length === 0) {
+      list.innerHTML = '<div style="color:var(--text-muted);padding:8px 0">Keine passenden Fav-Tabs gefunden. Lege oben einen neuen Fav-Tab an.</div>';
+      return;
+    }
+    filtered.forEach(b => {
+      const row = document.createElement("div");
+      row.className = "favtab-row";
+
+      const icon = document.createElement("img");
+      icon.className = "favtab-icon";
+      icon.src = b.favicon || "/assets/Duck.png";
+      icon.onerror = () => { icon.src = "/assets/Duck.png"; };
+
+      const inpTitle = document.createElement("input");
+      inpTitle.className = "text-input";
+      inpTitle.style.minWidth = "140px";
+      inpTitle.value = b.title || "";
+      inpTitle.placeholder = "Titel";
+
+      const inpUrl = document.createElement("input");
+      inpUrl.className = "text-input";
+      inpUrl.style.minWidth = "180px";
+      inpUrl.value = b.url || "";
+      inpUrl.placeholder = "URL";
+
+      const actions = document.createElement("div");
+      actions.style.display = "flex";
+      actions.style.gap = "6px";
+
+      const btnOpen = document.createElement("button");
+      btnOpen.className = "btn";
+      btnOpen.textContent = "Öffnen";
+      btnOpen.onclick = () => send("open_in_new_tab", { url: b.url });
+
+      const btnSave = document.createElement("button");
+      btnSave.className = "btn primary";
+      btnSave.textContent = "Speichern";
+      btnSave.onclick = () => {
+        const newTitle = inpTitle.value.trim();
+        const newUrl = inpUrl.value.trim();
+        if (!newUrl) {
+          showToast("Bitte eine Adresse angeben");
+          return;
+        }
+        send("update_bookmark", { id: b.id, title: newTitle, url: newUrl });
+        showToast("Fav-Tab gespeichert");
+      };
+
+      const btnDel = document.createElement("button");
+      btnDel.className = "btn danger";
+      btnDel.textContent = "Löschen";
+      btnDel.onclick = () => {
+        send("remove_bookmark", { id: b.id, url: b.url });
+        showToast("Fav-Tab gelöscht");
+      };
+
+      actions.appendChild(btnOpen);
+      actions.appendChild(btnSave);
+      actions.appendChild(btnDel);
+
+      row.appendChild(icon);
+      row.appendChild(inpTitle);
+      row.appendChild(inpUrl);
+      row.appendChild(actions);
+
+      list.appendChild(row);
+    });
+  }
+
+  function renderPasswords() {
+    const table = document.getElementById("pw-table");
+    const badge = document.getElementById("badge-pw-count");
+    if (badge) badge.textContent = String((passwords || []).length);
+    table.innerHTML = "";
+    if (passwords.length === 0) {
+      table.innerHTML = '<div style="color:var(--text-muted);padding:8px 0">Keine gespeicherten Passwörter vorhanden.</div>';
+      return;
+    }
+    passwords.forEach(p => {
+      const shown = revealedIds.has(p.id);
+      const row = document.createElement("div");
+      row.className = "pw-row";
+
+      const c1 = document.createElement("div");
+      c1.style.fontWeight = "600";
+      c1.textContent = p.origin;
+
+      const c2 = document.createElement("div");
+      c2.style.color = "var(--text-muted)";
+      c2.textContent = p.username;
+
+      const c3 = document.createElement("div");
+      c3.style.fontFamily = "var(--font-mono)";
+      c3.textContent = shown ? p.password : "••••••••••••";
+
+      const actions = document.createElement("div");
+      actions.style.display = "flex";
+      actions.style.gap = "6px";
+
+      const copyBtn = document.createElement("button");
+      copyBtn.className = "btn";
+      copyBtn.textContent = "Kopieren";
+      copyBtn.onclick = () => {
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText(p.password).then(() => showToast("Passwort kopiert"));
+        }
+      };
+
+      const eyeBtn = document.createElement("button");
+      eyeBtn.className = "btn";
+      eyeBtn.textContent = shown ? "Verbergen" : "Anzeigen";
+      eyeBtn.onclick = () => {
+        if (revealedIds.has(p.id)) revealedIds.delete(p.id);
+        else revealedIds.add(p.id);
+        renderPasswords();
+      };
+
+      const delBtn = document.createElement("button");
+      delBtn.className = "btn danger";
+      delBtn.textContent = "Löschen";
+      delBtn.onclick = () => send("delete_password", { id: p.id });
+
+      actions.appendChild(copyBtn);
+      actions.appendChild(eyeBtn);
+      actions.appendChild(delBtn);
+      row.appendChild(c1);
+      row.appendChild(c2);
+      row.appendChild(c3);
+      row.appendChild(actions);
+      table.appendChild(row);
+    });
+  }
+
+  window.__ducklingPage = {
+    init(data) {
+      settings = data.settings || {};
+      engines = data.engines || [];
+      passwords = data.passwords || [];
+      bookmarks = data.bookmarks || [];
+      if (data.detected_browsers) detectedBrowsers = data.detected_browsers;
+      window.__ducklingApplyTheme(settings, data.is_incognito);
+
+      document.getElementById("inp-homepage").value = settings.homepage || "duckling://newtab";
+      document.getElementById("inp-download-dir").value = settings.download_dir || "";
+      document.getElementById("css-editor").value = settings.custom_css || "";
+
+      setSwitch("sw-browser-shortcuts", settings.show_browser_shortcut_buttons);
+      setSwitch("sw-bookmarks", settings.show_bookmarks_bar);
+      setSwitch("sw-compact", settings.compact_tabs);
+      setSwitch("sw-tracker", settings.tracker_blocker);
+      setSwitch("sw-https", settings.https_first);
+      setSwitch("sw-clear-exit", settings.clear_on_exit);
+      setSwitch("sw-save-pw", settings.save_passwords);
+      setSwitch("sw-cyan-frame", settings.cyan_frame);
+
+      const land = settings.landing || {};
+      setSwitch("sw-land-hero", land.show_hero_logo !== false);
+      setSwitch("sw-land-search", land.show_search !== false);
+      setSwitch("sw-land-clock", !!land.show_clock);
+      setSwitch("sw-land-favs", land.show_favorites !== false);
+      setSwitch("sw-land-tiles", !!land.show_browser_tiles);
+      setSwitch("sw-land-ripple", land.water_ripple_enabled !== false);
+
+      document.getElementById("stat-blocked").textContent = String(settings.total_blocked ?? 0);
+      document.getElementById("stat-https").textContent = String(settings.total_https_upgraded ?? 0);
+      document.getElementById("lbl-platform").textContent = navigator.platform || "Native";
+
+      const perf = settings.performance || {};
+      document.getElementById("sel-tab-sleep").value = String(perf.tab_sleep_minutes ?? 15);
+      setSwitch("sw-hw-accel", perf.hardware_acceleration !== false);
+      setSwitch("sw-reduce-anim", !!perf.reduce_animations);
+      if (data.tab_stats) {
+        document.getElementById("stat-awake").textContent = String(data.tab_stats.awake ?? "-");
+        document.getElementById("stat-sleeping").textContent = String(data.tab_stats.sleeping ?? "0");
+      }
+
+      const cc = settings.custom_colors || {};
+      setSwitch("sw-custom-colors", !!cc.enabled);
+      document.getElementById("col-tabstrip").value = cc.bg_tabstrip || "#0a0f18";
+      document.getElementById("col-chrome").value = cc.bg_chrome || "#111826";
+      document.getElementById("col-surface").value = cc.bg_surface || "#161f30";
+      document.getElementById("col-page").value = cc.bg_page || "#0c121e";
+      document.getElementById("col-text").value = cc.text || "#e7eef8";
+      document.getElementById("col-accent").value = cc.accent || "#00d2ff";
+
+      if (data.import_message) {
+        document.getElementById("import-status").textContent = data.import_message;
+      }
+
+      renderEngines();
+      renderThemes();
+      renderFavTabs();
+      renderDetectedBrowsers();
+      renderPasswords();
+    },
+    setImportResult(msg) {
+      document.getElementById("import-status").textContent = msg;
+      showToast(msg);
+    },
+    setDetectedBrowsers(list) {
+      detectedBrowsers = list || [];
+      renderDetectedBrowsers();
+    }
+  };
+
+  send("get_page_data", { page: "settings" });
+})();
+</script>
+</body>
+</html>

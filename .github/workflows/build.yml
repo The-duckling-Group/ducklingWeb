@@ -1,0 +1,74 @@
+name: Build Duckling Web (Arch Linux KDE & Windows)
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-arch-linux:
+    name: Arch Linux / DucklingOS (KDE Plasma x86_64)
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:base-devel
+    steps:
+      - name: Install Arch Linux & KDE WebKitGTK Dependencies
+        run: |
+          pacman -Syu --noconfirm \
+            git rust cargo pkgconf clang \
+            webkit2gtk-4.1 gtk3 glib2 openssl sqlite \
+            gstreamer gst-plugins-base gst-plugins-good
+
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Run Unit Tests
+        run: cargo test
+
+      - name: Build Native Linux Release Binary (1:1)
+        run: cargo build --release
+
+      - name: Package Arch Linux / DucklingOS Bundle
+        run: |
+          mkdir -p dist/ducklingweb-arch-kde/usr/bin
+          mkdir -p dist/ducklingweb-arch-kde/usr/share/applications
+          mkdir -p dist/ducklingweb-arch-kde/usr/share/pixmaps
+          cp target/release/ducklingweb dist/ducklingweb-arch-kde/usr/bin/ducklingweb-bin
+          cp arch/ducklingweb.sh dist/ducklingweb-arch-kde/usr/bin/ducklingweb
+          chmod +x dist/ducklingweb-arch-kde/usr/bin/ducklingweb-bin dist/ducklingweb-arch-kde/usr/bin/ducklingweb
+          cp arch/ducklingweb.desktop dist/ducklingweb-arch-kde/usr/share/applications/
+          cp assets/Duck.png dist/ducklingweb-arch-kde/usr/share/pixmaps/ducklingweb.png
+          cp arch/PKGBUILD arch/install-arch.sh dist/ducklingweb-arch-kde/
+
+      - name: Upload Arch Linux / DucklingOS Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ducklingweb-arch-linux-kde-x86_64
+          path: |
+            target/release/ducklingweb
+            dist/ducklingweb-arch-kde/
+
+  build-windows:
+    name: Windows x86_64 (WebView2)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust Stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Run Unit Tests
+        run: cargo test
+
+      - name: Build Windows Release Binary
+        run: cargo build --release
+
+      - name: Upload Windows Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ducklingweb-windows-x86_64
+          path: |
+            target/release/ducklingweb.exe
+            WebView2Loader.dll

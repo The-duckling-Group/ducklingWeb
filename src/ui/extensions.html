@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="duckling-cyan">
+<head>
+<meta charset="UTF-8">
+<title>Erweiterungen - Duckling Web</title>
+<style>
+/*__THEMES_CSS__*/
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%;
+  min-height: 100vh;
+  background: var(--bg-page);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 13px;
+}
+
+.wrap {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 30px 24px 60px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.header h1 { font-size: 22px; font-weight: 700; }
+.header p { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+
+.card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.notice {
+  background: var(--accent-soft);
+  border: 1px solid rgba(0, 210, 255, 0.25);
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.text-input {
+  flex: 1;
+  min-width: 240px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  outline: none;
+}
+.text-input:focus { border-color: var(--accent); }
+
+.btn {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn:hover { border-color: var(--accent); background: var(--bg-surface-hover); }
+.btn.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.btn.danger:hover { border-color: var(--danger); color: var(--danger); }
+
+.ext-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ext-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 15px 18px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.ext-meta { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.ext-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ext-name { font-size: 15px; font-weight: 700; }
+.ext-ver { font-size: 11px; color: var(--text-muted); font-family: var(--font-mono); }
+.badge {
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+.badge.ff { color: #fb923c; border-color: rgba(251, 146, 60, 0.35); }
+.badge.chrome { color: #38bdf8; border-color: rgba(56, 189, 248, 0.35); }
+
+.ext-desc { font-size: 12.5px; color: var(--text-muted); }
+.ext-matches { font-size: 11.5px; color: var(--text-dim); font-family: var(--font-mono); }
+
+.ext-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.switch {
+  width: 42px;
+  height: 24px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  position: relative;
+  cursor: pointer;
+}
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  transition: transform 150ms ease, background 150ms ease;
+}
+.switch.on { background: var(--accent-soft); border-color: var(--accent); }
+.switch.on::after { transform: translateX(18px); background: var(--accent); }
+
+.status-msg { font-size: 12.5px; min-height: 18px; color: var(--ok); }
+.status-msg.err { color: var(--danger); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div>
+      <h1>Erweiterungen (Firefox &amp; Chrome)</h1>
+      <p>Unterstuetzt Firefox <code>.xpi</code>, Chrome/Chromium <code>.crx</code>, entpackte <code>manifest.json</code>-Ordner und <code>.user.js</code>-Skripte.</p>
+    </div>
+  </div>
+
+  <div class="notice">
+    <strong>Kompatibilitaets-Hinweis:</strong> Duckling Web entpackt Firefox- (<code>.xpi</code>) und Chrome-Erweiterungen (<code>.crx</code> v2/v3 sowie entpackte MV2/MV3-Ordner), registriert deren <code>content_scripts</code> (JS &amp; CSS) auf passenden URLs und stellt <code>chrome.storage.local</code> / <code>browser.storage.local</code> bereit. Komplexe Firefox/Chrome-only APIs wie Background-Service-Worker, <code>webRequestBlocking</code> oder Browser-Toolbar-Popups stehen in der WebView-Engine nicht nativ zur Verfuegung.
+  </div>
+
+  <div class="card">
+    <div style="font-weight:700">Erweiterung installieren</div>
+    <div class="row">
+      <input class="text-input" id="ext-url-input" placeholder="Firefox Add-on Link oder .xpi / .crx / .user.js URL (z. B. https://addons.mozilla.org/...)...">
+      <button class="btn primary" id="btn-install-url" type="button">Aus Web installieren</button>
+    </div>
+    <div class="row" style="margin-top:2px">
+      <label class="btn" style="cursor:pointer">
+        Lokale .xpi / .crx / .zip / .user.js Datei waehlen
+        <input type="file" id="ext-file-input" accept=".xpi,.crx,.zip,.js" style="display:none">
+      </label>
+      <input class="text-input" id="ext-dir-input" placeholder="Oder Pfad zu entpacktem Ordner (mit manifest.json)...">
+      <button class="btn" id="btn-install-dir" type="button">Ordner laden</button>
+    </div>
+    <div class="status-msg" id="ext-status"></div>
+  </div>
+
+  <div class="card">
+    <div style="font-weight:700">Beliebte Firefox-Erweiterungen (1-Klick-Installation)</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:10px;margin-top:4px">
+      <div style="background:var(--bg-input);padding:12px;border-radius:9px;border:1px solid var(--border);display:flex;flex-direction:column;justify-content:space-between;gap:8px">
+        <div>
+          <strong style="font-size:13px">Dark Reader</strong>
+          <p style="font-size:11px;color:var(--text-muted);margin-top:2px">Dunkler Modus fuer jede Website (automatisch invertierte Kontraste).</p>
+        </div>
+        <button class="btn primary" type="button" onclick="window.__ducklingInstallUrl('https://addons.mozilla.org/firefox/downloads/latest/darkreader/latest.xpi')">Installieren</button>
+      </div>
+
+      <div style="background:var(--bg-input);padding:12px;border-radius:9px;border:1px solid var(--border);display:flex;flex-direction:column;justify-content:space-between;gap:8px">
+        <div>
+          <strong style="font-size:13px">uBlock Origin</strong>
+          <p style="font-size:11px;color:var(--text-muted);margin-top:2px">Content-Blocker mit Cosmetic Filtering fuer YouTube und Web.</p>
+        </div>
+        <button class="btn primary" type="button" onclick="window.__ducklingInstallUrl('https://addons.mozilla.org/firefox/downloads/latest/ublock-origin/latest.xpi')">Installieren</button>
+      </div>
+
+      <div style="background:var(--bg-input);padding:12px;border-radius:9px;border:1px solid var(--border);display:flex;flex-direction:column;justify-content:space-between;gap:8px">
+        <div>
+          <strong style="font-size:13px">Return YouTube Dislike</strong>
+          <p style="font-size:11px;color:var(--text-muted);margin-top:2px">Bringt die echten Dislike-Zaehler auf YouTube zurueck.</p>
+        </div>
+        <button class="btn primary" type="button" onclick="window.__ducklingInstallUrl('https://addons.mozilla.org/firefox/downloads/latest/return-youtube-dislikes/latest.xpi')">Installieren</button>
+      </div>
+
+      <div style="background:var(--bg-input);padding:12px;border-radius:9px;border:1px solid var(--border);display:flex;flex-direction:column;justify-content:space-between;gap:8px">
+        <div>
+          <strong style="font-size:13px">SponsorBlock</strong>
+          <p style="font-size:11px;color:var(--text-muted);margin-top:2px">Ueberspringt gesponserte Videoabschnitte auf YouTube.</p>
+        </div>
+        <button class="btn primary" type="button" onclick="window.__ducklingInstallUrl('https://addons.mozilla.org/firefox/downloads/latest/sponsorblock/latest.xpi')">Installieren</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <div>
+        <div style="font-weight:700">Eigene Erweiterung erstellen / bearbeiten (Extension Studio)</div>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:2px">Schreibe eigene Browser-Erweiterungen mit JavaScript &amp; CSS (voller Zugriff auf <code>browser.*</code>, <code>chrome.*</code> &amp; <code>GM_*</code> APIs).</div>
+      </div>
+      <button class="btn primary" id="btn-toggle-custom-studio" type="button">+ Eigene Erweiterung bauen</button>
+    </div>
+
+    <div id="custom-studio-form" style="display:none;flex-direction:column;gap:10px;padding-top:10px;border-top:1px solid var(--border)">
+      <input type="hidden" id="cust-ext-id" value="">
+      <div class="row">
+        <input class="text-input" id="cust-ext-name" placeholder="Name der Erweiterung (z. B. YouTube Cinema Tweaks)">
+        <input class="text-input" id="cust-ext-version" placeholder="Version (z. B. 1.0.0)" value="1.0.0" style="max-width:140px">
+        <select class="text-input" id="cust-ext-runat" style="max-width:190px">
+          <option value="document_idle">Bei Seitenende (document_idle)</option>
+          <option value="document_start">Vor Seitenaufbau (document_start)</option>
+        </select>
+      </div>
+      <div class="row">
+        <input class="text-input" id="cust-ext-desc" placeholder="Kurzbeschreibung...">
+        <input class="text-input" id="cust-ext-matches" placeholder="URL-Muster (kommagetrennt, z. B. <all_urls> oder *://*.youtube.com/*)" value="<all_urls>">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div style="display:flex;flex-direction:column;gap:5px">
+          <label style="font-size:11.5px;font-weight:600;color:var(--text-muted)">Eigenes CSS (wird automatisch injiziert)</label>
+          <textarea id="cust-ext-css" style="width:100%;min-height:140px;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--bg-input);color:var(--text);font-family:var(--font-mono);font-size:12px;resize:vertical" placeholder="/* Beispiel: body {_ scrollbar-width: thin; } */"></textarea>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:5px">
+          <label style="font-size:11.5px;font-weight:600;color:var(--text-muted)">Eigenes JavaScript (Content-Script)</label>
+          <textarea id="cust-ext-js" style="width:100%;min-height:140px;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--bg-input);color:var(--text);font-family:var(--font-mono);font-size:12px;resize:vertical" placeholder="// Beispiel: console.log('Meine Erweiterung aktiv auf', location.hostname);"></textarea>
+        </div>
+      </div>
+      <div class="row" style="justify-content:flex-end">
+        <button class="btn" id="btn-cancel-custom-ext" type="button">Abbrechen</button>
+        <button class="btn primary" id="btn-save-custom-ext" type="button">Erweiterung speichern &amp; aktivieren</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="ext-grid" id="ext-grid"></div>
+</div>
+
+<script>
+/*__THEME_JS__*/
+(function() {
+  function send(cmd, extra = {}) {
+    if (window.ipc) window.ipc.postMessage(JSON.stringify({ cmd, ...extra }));
+  }
+
+  const statusEl = document.getElementById("ext-status");
+  function showStatus(msg, isErr) {
+    statusEl.textContent = msg || "";
+    statusEl.className = "status-msg" + (isErr ? " err" : "");
+  }
+
+  window.__ducklingInstallUrl = function(url) {
+    if (!url) return;
+    showStatus("Lade Erweiterung herunter...", false);
+    send("install_extension_url", { url });
+  };
+
+  document.getElementById("btn-install-url").onclick = () => {
+    const u = document.getElementById("ext-url-input").value.trim();
+    if (!u) {
+      showStatus("Bitte gib eine URL oder einen Add-on Link ein.", true);
+      return;
+    }
+    window.__ducklingInstallUrl(u);
+    document.getElementById("ext-url-input").value = "";
+  };
+
+  document.getElementById("ext-file-input").addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const res = String(reader.result || "");
+      const idx = res.indexOf(",");
+      const b64 = idx >= 0 ? res.slice(idx + 1) : res;
+      send("install_extension_bytes", { filename: file.name, base64: b64 });
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  });
+
+  document.getElementById("btn-install-dir").onclick = () => {
+    const p = document.getElementById("ext-dir-input").value.trim();
+    if (!p) return;
+    send("install_extension_dir", { path: p });
+  };
+
+  const studioForm = document.getElementById("custom-studio-form");
+  function resetStudioForm() {
+    document.getElementById("cust-ext-id").value = "";
+    document.getElementById("cust-ext-name").value = "";
+    document.getElementById("cust-ext-version").value = "1.0.0";
+    document.getElementById("cust-ext-runat").value = "document_idle";
+    document.getElementById("cust-ext-desc").value = "";
+    document.getElementById("cust-ext-matches").value = "<all_urls>";
+    document.getElementById("cust-ext-css").value = "";
+    document.getElementById("cust-ext-js").value = "";
+  }
+
+  document.getElementById("btn-toggle-custom-studio").onclick = () => {
+    const isHidden = studioForm.style.display === "none";
+    if (isHidden) resetStudioForm();
+    studioForm.style.display = isHidden ? "flex" : "none";
+  };
+
+  document.getElementById("btn-cancel-custom-ext").onclick = () => {
+    studioForm.style.display = "none";
+    resetStudioForm();
+  };
+
+  document.getElementById("btn-save-custom-ext").onclick = () => {
+    const id = document.getElementById("cust-ext-id").value.trim();
+    const name = document.getElementById("cust-ext-name").value.trim();
+    const version = document.getElementById("cust-ext-version").value.trim() || "1.0.0";
+    const run_at = document.getElementById("cust-ext-runat").value;
+    const description = document.getElementById("cust-ext-desc").value.trim();
+    const matchesRaw = document.getElementById("cust-ext-matches").value;
+    const matches = matchesRaw.split(",").map(s => s.trim()).filter(Boolean);
+    const css = document.getElementById("cust-ext-css").value;
+    const js = document.getElementById("cust-ext-js").value;
+
+    if (!name) {
+      showStatus("Bitte gib einen Namen fuer deine Erweiterung ein.", true);
+      return;
+    }
+    if (!css.trim() && !js.trim()) {
+      showStatus("Bitte gib mindestens CSS- oder JavaScript-Code ein.", true);
+      return;
+    }
+
+    send("save_custom_extension", {
+      id: id || null,
+      name,
+      version,
+      description,
+      matches: matches.length ? matches : ["<all_urls>"],
+      run_at,
+      css,
+      js
+    });
+    studioForm.style.display = "none";
+    resetStudioForm();
+  };
+
+  function openInStudio(ext) {
+    const firstRule = (ext.content_scripts && ext.content_scripts[0]) || {};
+    document.getElementById("cust-ext-id").value = ext.id || "";
+    document.getElementById("cust-ext-name").value = ext.name || "";
+    document.getElementById("cust-ext-version").value = ext.version || "1.0.0";
+    document.getElementById("cust-ext-runat").value = firstRule.run_at || "document_idle";
+    document.getElementById("cust-ext-desc").value = ext.description || "";
+    document.getElementById("cust-ext-matches").value = (firstRule.matches || ["<all_urls>"]).join(", ");
+    document.getElementById("cust-ext-css").value = (firstRule.css_contents || []).join("\n\n");
+    document.getElementById("cust-ext-js").value = (firstRule.js_contents || []).join("\n\n");
+    studioForm.style.display = "flex";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function sourceInfo(src) {
+    if (src === "firefox_xpi") return { label: "Firefox .xpi", cls: "ff" };
+    if (src === "chrome_crx") return { label: "Chrome .crx", cls: "chrome" };
+    if (src === "custom") return { label: "Eigene Erweiterung", cls: "chrome" };
+    if (src === "userscript") return { label: "Userscript", cls: "" };
+    return { label: "Entpackt (Manifest)", cls: "" };
+  }
+
+  window.__ducklingPage = {
+    init(data) { this.syncData(data); },
+    syncData(data) {
+      window.__ducklingApplyTheme(data.settings, data.is_incognito);
+      if (data.status_message) {
+        showStatus(data.status_message, !!data.status_error);
+      }
+
+      const grid = document.getElementById("ext-grid");
+      grid.innerHTML = "";
+      const list = data.extensions || [];
+      if (list.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "card";
+        empty.style.color = "var(--text-muted)";
+        empty.textContent = "Noch keine Erweiterungen installiert. Lade eine .xpi (Firefox), .crx (Chrome), .user.js, einen manifest.json-Ordner oder erstelle oben eine eigene Erweiterung.";
+        grid.appendChild(empty);
+        return;
+      }
+
+      list.forEach(ext => {
+        const card = document.createElement("div");
+        card.className = "ext-card";
+        const src = sourceInfo(ext.source_kind);
+        const matches = (ext.content_scripts || []).flatMap(cs => cs.matches || []);
+        const jsCount = (ext.content_scripts || []).reduce((n, cs) => n + (cs.js_contents ? cs.js_contents.length : 0), 0);
+        const cssCount = (ext.content_scripts || []).reduce((n, cs) => n + (cs.css_contents ? cs.css_contents.length : 0), 0);
+
+        const meta = document.createElement("div");
+        meta.className = "ext-meta";
+        meta.innerHTML = `
+          <div class="ext-title-row">
+            <span class="ext-name"></span>
+            <span class="ext-ver"></span>
+            <span class="badge ${src.cls}">${src.label}</span>
+            <span class="badge">${jsCount} JS / ${cssCount} CSS</span>
+          </div>
+          <div class="ext-desc"></div>
+          <div class="ext-matches"></div>`;
+        meta.querySelector(".ext-name").textContent = ext.name;
+        meta.querySelector(".ext-ver").textContent = "v" + ext.version;
+        meta.querySelector(".ext-desc").textContent = ext.description || "Keine Beschreibung im Manifest";
+        meta.querySelector(".ext-matches").textContent = "Matches: " + (matches.length ? matches.slice(0, 4).join(", ") : "Keine Content-Scripts");
+
+        const act = document.createElement("div");
+        act.className = "ext-actions";
+        const sw = document.createElement("button");
+        sw.className = "switch" + (ext.enabled ? " on" : "");
+        sw.title = ext.enabled ? "Deaktivieren" : "Aktivieren";
+        sw.onclick = () => send("toggle_extension", { id: ext.id });
+
+        if (ext.source_kind === "custom" || ext.source_kind === "userscript" || ext.source_kind === "unpacked") {
+          const editBtn = document.createElement("button");
+          editBtn.className = "btn";
+          editBtn.textContent = "Bearbeiten";
+          editBtn.onclick = () => openInStudio(ext);
+          act.appendChild(editBtn);
+        }
+
+        const rm = document.createElement("button");
+        rm.className = "btn danger";
+        rm.textContent = "Entfernen";
+        rm.onclick = () => send("remove_extension", { id: ext.id });
+
+        act.appendChild(sw);
+        act.appendChild(rm);
+        card.appendChild(meta);
+        card.appendChild(act);
+        grid.appendChild(card);
+      });
+    }
+  };
+
+  send("get_page_data", { page: "extensions" });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+[Desktop Entry]
+Name=Duckling Web
+GenericName=Web Browser
+Comment=Fast, private and fully customizable web browser
+Exec=ducklingweb %U
+Terminal=false
+Type=Application
+Icon=ducklingweb
+Categories=Network;WebBrowser;
+MimeType=text/html;text/xml;application/xhtml+xml;application/xml;application/vnd.mozilla.xul+xml;application/rss+xml;application/rdf+xml;x-scheme-handler/http;x-scheme-handler/https;
+StartupWMClass=ducklingweb
+Actions=new-window;new-private-window;
+
+[Desktop Action new-window]
+Name=New Window
+Exec=ducklingweb
+
+[Desktop Action new-private-window]
+Name=New Private Window
+Exec=ducklingweb --incognito

@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="duckling-cyan">
+<head>
+<meta charset="UTF-8">
+<title>Menue - Duckling Web</title>
+<style>
+/*__THEMES_CSS__*/
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%;
+  height: 100%;
+  background: var(--bg-chrome);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  border-left: 1px solid var(--border);
+  overflow-x: hidden;
+  overflow-y: auto;
+  user-select: none;
+}
+
+.menu-wrap {
+  display: flex;
+  flex-direction: column;
+  padding: 10px;
+  gap: 8px;
+}
+
+.menu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 6px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 14px;
+}
+.brand img { width: 20px; height: 20px; border-radius: 5px; }
+
+.close-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+}
+.close-btn:hover { background: var(--bg-surface-hover); color: var(--text); }
+
+.section-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-dim);
+  padding: 6px 8px 2px;
+}
+
+.menu-item {
+  width: 100%;
+  height: 34px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  text-align: left;
+  transition: background 110ms ease, border-color 110ms ease;
+}
+.menu-item:hover {
+  background: var(--bg-surface-hover);
+  border-color: var(--border);
+}
+.menu-item.accent {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: rgba(0, 210, 255, 0.25);
+}
+.menu-item.accent:hover {
+  border-color: var(--accent);
+}
+
+.item-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.item-left span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.item-left svg { flex-shrink: 0; color: var(--text-muted); }
+.menu-item.accent .item-left svg { color: var(--accent); }
+
+.kbd {
+  font-size: 10px;
+  font-family: var(--font-mono);
+  color: var(--text-dim);
+  flex-shrink: 0;
+}
+
+.divider {
+  height: 1px;
+  background: var(--border);
+  margin: 2px 4px;
+}
+
+.zoom-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.zoom-label { font-size: 12px; color: var(--text-muted); font-weight: 500; }
+.zoom-controls { display: flex; align-items: center; gap: 4px; }
+.zoom-btn {
+  height: 24px;
+  min-width: 26px;
+  padding: 0 7px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+}
+.zoom-btn:hover { border-color: var(--accent); color: var(--accent); }
+.zoom-val {
+  min-width: 44px;
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+</style>
+</head>
+<body>
+<div class="menu-wrap">
+  <div class="menu-head">
+    <div class="brand">
+      <img src="/assets/Duck.png" alt="Duckling">
+      <span>ducklingWeb</span>
+    </div>
+    <button class="close-btn" id="btn-close" title="Menue schliessen">×</button>
+  </div>
+
+  <div class="section-label">Tabs &amp; Favoriten</div>
+  <button class="menu-item" data-cmd="new_tab" data-incog="false">
+    <span class="item-left">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      <span>Neuer Tab</span>
+    </span>
+    <span class="kbd">Ctrl+T</span>
+  </button>
+  <button class="menu-item" data-cmd="new_tab" data-incog="true">
+    <span class="item-left">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M1 1l22 22"/></svg>
+      <span>Privater Tab</span>
+    </span>
+    <span class="kbd">Ctrl+Shift+N</span>
+  </button>
+  <button class="menu-item" data-cmd="reopen_closed_tab">
+    <span class="item-left">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+      <span>Geschlossenen Tab oeffnen</span>
+    </span>
+    <span class="kbd">Ctrl+Shift+T</span>
+  </button>
+  <button class="menu-item" data-cmd="open_tab_switcher">
+    <span class="item-left">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/></svg>
+      <span>Schnell-Tab-Wechsler</span>
+    </span>
+    <span class="kbd">Ctrl+K</span>
+  </button>
+  <button class="menu-item" data-cmd="save_active_tab_favorite">
+    <span class="item-left">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      <span>Tab als Fav-Tab speichern</span>
+    </span>
+  </button>
+  <button class="menu-item" data-cmd="save_session_collection">
+    <span class="item-left">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/></svg>
+      <span>Alle Tabs als Fav-Session</span>
+    </span>
+  </button>
+
+  <div class="divider"></div>
+  <div class="section-label">KI &amp; Ansicht</div>
+  <button class="menu-item accent" data-cmd="open_ai">
+    <span class="item-left">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.9 5.2L19 10l-5.1 1.8L12 17l-1.9-5.2L5 10l5.1-1.8L12 3z"/></svg>
+      <span>Side-KI (Gemini)</span>
+    </span>
+    <span class="kbd">Ctrl+Shift+A</span>
+  </button>
+
+  <div class="zoom-row">
+    <span class="zoom-label">Zoom</span>
+    <div class="zoom-controls">
+      <button class="zoom-btn" id="btn-zoom-out" title="Verkleinern">-</button>
+      <span class="zoom-val" id="zoom-val">100%</span>
+      <button class="zoom-btn" id="btn-zoom-in" title="Vergroessern">+</button>
+      <button class="zoom-btn" id="btn-zoom-reset" title="Zuruecksetzen">1:1</button>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+  <div class="section-label">Browser-Bereiche</div>
+  <button class="menu-item" data-internal="duckling://downloads">
+    <span class="item-left">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      <span>Downloads</span>
+    </span>
+    <span class="kbd">Ctrl+J</span>
+  </button>
+  <button class="menu-item" data-internal="duckling://history">
+    <span class="item-left">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+      <span>Chronik</span>
+    </span>
+    <span class="kbd">Ctrl+H</span>
+  </button>
+  <button class="menu-item" data-internal="duckling://bookmarks">
+    <span class="item-left">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+      <span>Lesezeichen &amp; Sessions</span>
+    </span>
+  </button>
+  <button class="menu-item" data-internal="duckling://extensions">
+    <span class="item-left">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+      <span>Erweiterungen (.xpi / .crx)</span>
+    </span>
+  </button>
+  <button class="menu-item" data-internal="duckling://settings">
+    <span class="item-left">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>Einstellungen &amp; Import</span>
+    </span>
+    <span class="kbd">Ctrl+,</span>
+  </button>
+
+  <div class="divider"></div>
+  <button class="menu-item" data-cmd="open_devtools">
+    <span class="item-left">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+      <span>Entwicklertools</span>
+    </span>
+    <span class="kbd">F12</span>
+  </button>
+</div>
+
+<script>
+/*__THEME_JS__*/
+(function() {
+  function send(cmd, extra = {}) {
+    if (window.ipc) window.ipc.postMessage(JSON.stringify({ cmd, ...extra }));
+  }
+
+  document.getElementById("btn-close").onclick = () => send("close_right_panel");
+
+  document.querySelectorAll("[data-internal]").forEach(btn => {
+    btn.onclick = () => {
+      send("close_right_panel");
+      send("open_internal", { url: btn.dataset.internal });
+    };
+  });
+
+  document.querySelectorAll("[data-cmd]").forEach(btn => {
+    btn.onclick = () => {
+      const cmd = btn.dataset.cmd;
+      if (cmd === "new_tab") {
+        send("new_tab", { incognito: btn.dataset.incog === "true" });
+        send("close_right_panel");
+      } else if (cmd === "open_ai") {
+        send("toggle_right_panel", { mode: "ai" });
+      } else if (cmd === "save_session_collection") {
+        send("save_session_collection", { name: "" });
+        send("close_right_panel");
+      } else if (cmd === "open_tab_switcher") {
+        send("close_right_panel");
+        send("open_tab_switcher");
+      } else {
+        send(cmd);
+        send("close_right_panel");
+      }
+    };
+  });
+
+  document.getElementById("btn-zoom-out").onclick = () => send("zoom", { delta: -0.1 });
+  document.getElementById("btn-zoom-in").onclick = () => send("zoom", { delta: 0.1 });
+  document.getElementById("btn-zoom-reset").onclick = () => send("zoom_reset");
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") send("close_right_panel");
+  });
+
+  window.__ducklingMenu = {
+    syncState(payload) {
+      window.__ducklingApplyTheme(payload.settings, payload.is_incognito);
+      const zoomPct = Math.round((payload.zoom || 1.0) * 100);
+      document.getElementById("zoom-val").textContent = zoomPct + "%";
+    }
+  };
+
+  send("sidemenu_ready");
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+# Maintainer: The duckling Group <https://github.com/The-duckling-Group/ducklingWeb>
+pkgname=ducklingweb
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Full stack customizable web browser written in Rust for DucklingOS, Arch Linux (KDE Plasma) and Windows"
+arch=('x86_64')
+url="https://github.com/The-duckling-Group/ducklingWeb"
+license=('MIT')
+makedepends=('rust' 'cargo' 'pkgconf' 'clang')
+depends=(
+  'webkit2gtk-4.1'
+  'gtk3'
+  'glib2'
+  'openssl'
+  'sqlite'
+  'gstreamer'
+  'gst-plugins-base'
+  'gst-plugins-good'
+  'gst-plugins-bad'
+  'gst-plugins-ugly'
+  'gst-libav'
+)
+optdepends=(
+  'xdg-desktop-portal-kde: native KDE Plasma file dialogs and desktop integration'
+  'libnotify: desktop notifications'
+  'xdg-utils: default browser registration on KDE Plasma / DucklingOS'
+)
+provides=('ducklingweb')
+conflicts=('ducklingweb')
+source=(
+  "ducklingweb.desktop"
+  "ducklingweb.sh"
+)
+sha256sums=('SKIP' 'SKIP')
+
+build() {
+  cd "${startdir}/.."
+  CARGO_TARGET_DIR=target cargo build --release --locked
+}
+
+package() {
+  install -dm755 "${pkgdir}/usr/bin"
+  install -dm755 "${pkgdir}/usr/share/applications"
+  install -dm755 "${pkgdir}/usr/share/pixmaps"
+  install -dm755 "${pkgdir}/usr/share/icons/hicolor/256x256/apps"
+
+  # Install compiled native Rust binary
+  install -m755 "${startdir}/../target/release/ducklingweb" "${pkgdir}/usr/bin/ducklingweb-bin"
+
+  # Install KDE Plasma / Wayland / X11 launcher script
+  install -m755 "${srcdir}/ducklingweb.sh" "${pkgdir}/usr/bin/ducklingweb"
+
+  # Install desktop entry & icons for KDE Plasma Application Launcher
+  install -m644 "${srcdir}/ducklingweb.desktop" "${pkgdir}/usr/share/applications/ducklingweb.desktop"
+  install -m644 "${startdir}/../assets/Duck.png" "${pkgdir}/usr/share/pixmaps/ducklingweb.png"
+  install -m644 "${startdir}/../assets/Duck.png" "${pkgdir}/usr/share/icons/hicolor/256x256/apps/ducklingweb.png"
+}

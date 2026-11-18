@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="duckling-cyan">
+<head>
+<meta charset="UTF-8">
+<title>Neuer Tab - Duckling Web</title>
+<style>
+/*__THEMES_CSS__*/
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%;
+  min-height: 100vh;
+  background: var(--bg-page);
+  color: var(--text);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+#custom-bg-layer {
+  position: fixed;
+  inset: -24px;
+  background-size: cover;
+  background-position: center;
+  z-index: 0;
+  display: none;
+}
+#custom-bg-dim {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  z-index: 0;
+  display: none;
+  pointer-events: none;
+}
+
+#pond-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.page-wrap {
+  position: relative;
+  z-index: 2;
+  max-width: 840px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 56px 24px 80px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+}
+
+.clock-readout {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  color: var(--text-muted);
+  display: none;
+}
+.clock-readout.visible { display: block; }
+
+/* Horizontal logo + ducklingWeb title */
+.hero-row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.hero-row.hidden { display: none; }
+
+.pond-emblem {
+  width: 68px;
+  height: 68px;
+  border-radius: 18px;
+  border: 2px solid var(--border);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28), 0 0 0 3px var(--accent-soft);
+  object-fit: cover;
+  display: block;
+  flex-shrink: 0;
+}
+
+.brand-heading {
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+}
+.brand-heading span { color: var(--accent); }
+
+.incognito-banner {
+  display: none;
+  max-width: 580px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: rgba(167, 139, 250, 0.14);
+  border: 1px solid rgba(167, 139, 250, 0.35);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+}
+.incognito-banner.visible { display: block; }
+
+.search-card {
+  position: relative;
+  width: 100%;
+  max-width: 620px;
+}
+.search-card.hidden { display: none; }
+
+.search-bar {
+  height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px 0 8px;
+  border-radius: 13px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+.search-bar:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft), 0 8px 24px rgba(0, 0, 0, 0.16);
+}
+
+.engine-switch-btn {
+  height: 34px;
+  padding: 0 8px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.engine-switch-btn:hover { border-color: var(--accent); color: var(--text); }
+.engine-switch-btn img { width: 17px; height: 17px; border-radius: 4px; display: block; }
+
+.engine-dropdown {
+  position: absolute;
+  top: 54px;
+  left: 0;
+  width: 240px;
+  padding: 6px;
+  border-radius: 11px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.35);
+  display: none;
+  flex-direction: column;
+  gap: 3px;
+  z-index: 20;
+}
+.engine-dropdown.open { display: flex; }
+
+.engine-opt {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  cursor: pointer;
+  text-align: left;
+}
+.engine-opt:hover { background: var(--bg-surface-hover); }
+.engine-opt.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.engine-opt-left { display: flex; align-items: center; gap: 8px; }
+.engine-opt-left img { width: 15px; height: 15px; border-radius: 3px; }
+
+.search-bar input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+}
+.search-bar input::placeholder { color: var(--text-dim); }
+.search-submit {
+  height: 32px;
+  padding: 0 15px;
+  border-radius: 8px;
+  border: none;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.search-submit:hover { filter: brightness(1.08); }
+
+.dials-section { width: 100%; display: none; }
+.dials-section.visible { display: block; }
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.section-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-dim);
+}
+.mini-action {
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  font-size: 11px;
+  cursor: pointer;
+}
+.mini-action:hover { border-color: var(--accent); color: var(--text); }
+
+.dials-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(154px, 1fr));
+  gap: 10px;
+}
+
+.dial-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 12px;
+  border-radius: 10px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 130ms ease, background 130ms ease, transform 120ms ease;
+}
+.dial-card:hover {
+  border-color: var(--accent);
+  background: var(--bg-surface-hover);
+  transform: translateY(-1px);
+}
+.dial-del {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  border: none;
+  background: var(--bg-input);
+  color: var(--text-dim);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  cursor: pointer;
+}
+.dial-card:hover .dial-del { display: inline-flex; }
+.dial-del:hover { color: var(--danger); }
+
+.landing-footer {
+  margin-top: 54px;
+  padding-bottom: 24px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  color: var(--text-dim);
+  text-align: center;
+  text-transform: uppercase;
+  user-select: none;
+  opacity: 0.7;
+}
+
+.dial-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--accent);
+}
+.dial-icon img { width: 18px; height: 18px; border-radius: 4px; object-fit: contain; }
+.dial-meta { min-width: 0; flex: 1; }
+.dial-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dial-host { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Bottom-right Customize trigger & Slide Panel */
+.customize-fab {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 25;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+}
+.customize-fab:hover { border-color: var(--accent); color: var(--text); }
+
+.customizer-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 340px;
+  z-index: 30;
+  background: var(--bg-chrome);
+  border-left: 1px solid var(--border);
+  box-shadow: -12px 0 36px rgba(0, 0, 0, 0.45);
+  padding: 20px;
+  overflow-y: auto;
+  display: none;
+  flex-direction: column;
+  gap: 16px;
+}
+.customizer-drawer.open { display: flex; }
+
+.cust-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.cust-head strong { font-size: 15px; }
+
+.cust-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+}
+.cust-group-title { font-size: 12px; font-weight: 600; color: var(--accent); }
+
+.cust-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+}
+
+.switch {
+  position: relative;
+  width: 38px;
+  height: 22px;
+  border-radius: 99px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.switch.on { background: var(--accent); border-color: var(--accent); }
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 130ms ease;
+}
+.switch.on::after { transform: translateX(16px); }
+
+.text-inp {
+  width: 100%;
+  height: 32px;
+  padding: 0 9px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text);
+  font-size: 12px;
+  outline: none;
+}
+.text-inp:focus { border-color: var(--accent); }
+
+.btn {
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+.btn.danger:hover { border-color: var(--danger); color: var(--danger); }
+</style>
+</head>
+<body>
+<div id="custom-bg-layer"></div>
+<div id="custom-bg-dim"></div>
+<canvas id="pond-canvas"></canvas>
+
+<div class="page-wrap">
+  <div class="clock-readout" id="clock-readout"></div>
+
+  <div class="hero-row" id="hero-row">
+    <img class="pond-emblem" src="/assets/Duck_pond.png" alt="Duckling Web">
+    <h1 class="brand-heading" id="hero-title-el">duckling<span>Web</span></h1>
+  </div>
+
+  <div class="incognito-banner" id="incognito-banner">
+    <strong>Privater Modus aktiv</strong> — Cookies, Cache und Chronik dieses Tabs bleiben isoliert.
+  </div>
+
+  <form class="search-card" id="search-form">
+    <div class="search-bar">
+      <button type="button" class="engine-switch-btn" id="btn-engine-switch" title="Klicken um Suchmaschine zu wechseln">
+        <span id="active-engine-icon"></span>
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <input id="search-input" type="text" placeholder="Im Web suchen oder Adresse eingeben..." autofocus>
+      <button class="search-submit" type="submit">Suchen</button>
+    </div>
+    <div class="engine-dropdown" id="engine-dropdown"></div>
+  </form>
+
+  <!-- Favorites (only visible if enabled AND has favorites or user adds some) -->
+  <div class="dials-section" id="favorites-section">
+    <div class="section-header">
+      <span class="section-label">Fav-Tabs &amp; Gespeicherte Sessions</span>
+      <button class="mini-action" type="button" id="btn-toggle-add-fav">+ Fav-Tab</button>
+    </div>
+    <div id="add-fav-inline" style="display:none;gap:8px;margin-bottom:10px">
+      <input class="text-inp" id="fav-title-inp" placeholder="Name (z. B. Arch Wiki)">
+      <input class="text-inp" id="fav-url-inp" placeholder="https://wiki.archlinux.org">
+      <button class="btn primary" type="button" id="btn-save-fav">Speichern</button>
+    </div>
+    <div class="dials-grid" id="bookmarks-grid"></div>
+  </div>
+
+  <!-- Browser-based internal pages (hidden by default unless activated!) -->
+  <div class="dials-section" id="tools-section">
+    <div class="section-header">
+      <span class="section-label">Browser-Bereiche</span>
+    </div>
+    <div class="dials-grid" id="tools-grid"></div>
+  </div>
+
+  <footer class="landing-footer">by The duckling Group</footer>
+</div>
+
+<button class="customize-fab" id="btn-open-customizer" type="button">
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+  <span>Anpassen</span>
+</button>
+
+<aside class="customizer-drawer" id="customizer-drawer">
+  <div class="cust-head">
+    <strong>Landing Page anpassen</strong>
+    <button class="btn" id="btn-close-customizer" type="button">Schliessen</button>
+  </div>
+
+  <div class="cust-group">
+    <div class="cust-group-title">Hintergrund &amp; Wasser-Effekt</div>
+    <div style="display:flex;gap:6px">
+      <label class="btn primary" style="flex:1;cursor:pointer">
+        Bild hochladen
+        <input type="file" id="bg-file-input" accept="image/*" style="display:none">
+      </label>
+      <button class="btn danger" id="btn-clear-bg" type="button">Entfernen</button>
+    </div>
+    <div>
+      <div class="cust-row"><span>Unschaerfe</span><span id="lbl-blur">0 px</span></div>
+      <input type="range" id="rng-blur" min="0" max="24" value="0" style="width:100%">
+    </div>
+    <div>
+      <div class="cust-row"><span>Abdunklung</span><span id="lbl-dim">32 %</span></div>
+      <input type="range" id="rng-dim" min="0" max="80" value="32" style="width:100%">
+    </div>
+    <div class="cust-row">
+      <span>Wasser-Ripple-Effekt (Klicks)</span>
+      <button class="switch" id="sw-ripple" type="button"></button>
+    </div>
+  </div>
+
+  <div class="cust-group">
+    <div class="cust-group-title">Elemente ein-/ausblenden</div>
+    <div class="cust-row"><span>Logo &amp; Schriftzug (ducklingWeb)</span><button class="switch" id="sw-hero" type="button"></button></div>
+    <div class="cust-row"><span>Uhrzeit &amp; Datum</span><button class="switch" id="sw-clock" type="button"></button></div>
+    <div class="cust-row"><span>Suchleiste</span><button class="switch" id="sw-search" type="button"></button></div>
+    <div class="cust-row"><span>Gespeicherte Fav-Tabs</span><button class="switch" id="sw-favorites" type="button"></button></div>
+    <div class="cust-row"><span>Browser-Tabs (Downloads, Chronik...)</span><button class="switch" id="sw-browser-tiles" type="button"></button></div>
+  </div>
+
+  <div class="cust-group">
+    <div class="cust-group-title">Themes &amp; eigene Farben</div>
+    <button class="btn" id="btn-open-themes" type="button">Themes &amp; Farben oeffnen</button>
+  </div>
+</aside>
+
+<script>
+/*__THEME_JS__*/
+(function() {
+  const GLOBE_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';
+  const TOOL_ITEMS = [
+    { title: "Downloads", sub: "Fortschritt & Pause/Resume", url: "duckling://downloads", svg: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>' },
+    { title: "Chronik", sub: "Besuchte Websites", url: "duckling://history", svg: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>' },
+    { title: "Lesezeichen", sub: "Fav-Tabs & Sessions", url: "duckling://bookmarks", svg: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>' },
+    { title: "Erweiterungen", sub: "Firefox .xpi & Chrome .crx", url: "duckling://extensions", svg: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>' },
+    { title: "Einstellungen", sub: "Themes, Import, Leistung", url: "duckling://settings", svg: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>' }
+  ];
+
+  let settings = {};
+  let engines = [];
+  let rippleEnabled = true;
+  let rippleVersion = 0;
+
+  function send(cmd, extra = {}) {
+    if (window.ipc) window.ipc.postMessage(JSON.stringify({ cmd, ...extra }));
+  }
+
+  function updateClock() {
+    const now = new Date();
+    document.getElementById("clock-readout").textContent =
+      now.toLocaleDateString("de-DE", { weekday: "long", day: "2-digit", month: "long" }) +
+      " — " +
+      now.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+  }
+  updateClock();
+  setInterval(updateClock, 15000);
+
+  // Toggleable Water Ripple Effect
+  const canvas = document.getElementById("pond-canvas");
+  const ctx = canvas.getContext("2d");
+  const ripples = [];
+  function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+  resizeCanvas();
+  window.addEventListener("resize", resizeCanvas);
+  window.addEventListener("pointerdown", (e) => {
+    if (!rippleEnabled) return;
+    ripples.push({ x: e.clientX, y: e.clientY, r: 6, alpha: 0.22 });
+  });
+  function drawRipples() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (rippleEnabled && ripples.length > 0) {
+      const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#00d2ff";
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const rp = ripples[i];
+        ctx.beginPath();
+        ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+        ctx.strokeStyle = accent;
+        ctx.globalAlpha = rp.alpha;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        rp.r += 2.2;
+        rp.alpha *= 0.965;
+        if (rp.alpha < 0.01) ripples.splice(i, 1);
+      }
+      ctx.globalAlpha = 1;
+    }
+    requestAnimationFrame(drawRipples);
+  }
+  drawRipples();
+
+  // Static Browser Tools grid (shown ONLY when enabled in Customizer)
+  const toolsGrid = document.getElementById("tools-grid");
+  TOOL_ITEMS.forEach(item => {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "dial-card";
+    card.innerHTML = `<div class="dial-icon">${item.svg}</div><div class="dial-meta"><div class="dial-title">${item.title}</div><div class="dial-host">${item.sub}</div></div>`;
+    card.onclick = () => send("navigate", { input: item.url });
+    toolsGrid.appendChild(card);
+  });
+
+  // Search Engine Picker triggered by clicking icon inside search bar
+  const engDropdown = document.getElementById("engine-dropdown");
+  document.getElementById("btn-engine-switch").onclick = (e) => {
+    e.stopPropagation();
+    engDropdown.classList.toggle("open");
+  };
+  document.addEventListener("click", () => engDropdown.classList.remove("open"));
+
+  function renderEngineSwitcher(activeKey) {
+    const cur = engines.find(e => e.key === activeKey) || engines[0];
+    const holder = document.getElementById("active-engine-icon");
+    holder.innerHTML = "";
+    if (cur) {
+      const img = document.createElement("img");
+      img.src = cur.favicon;
+      img.onerror = () => { holder.innerHTML = GLOBE_SVG; };
+      holder.appendChild(img);
+      document.getElementById("search-input").placeholder = `Mit ${cur.name} suchen oder Adresse eingeben...`;
+    } else {
+      holder.innerHTML = GLOBE_SVG;
+    }
+
+    engDropdown.innerHTML = "";
+    engines.forEach(e => {
+      const opt = document.createElement("button");
+      opt.type = "button";
+      opt.className = "engine-opt" + (e.key === activeKey ? " active" : "");
+      opt.innerHTML = `<span class="engine-opt-left"><img src="${e.favicon}" onerror="this.style.display='none'"><span>${e.name}</span></span><span style="opacity:.65;font-size:11px">${e.shortcut}</span>`;
+      opt.onclick = () => {
+        engDropdown.classList.remove("open");
+        settings.search_engine = e.key;
+        send("set_search_engine", { key: e.key });
+        renderEngineSwitcher(e.key);
+        document.getElementById("search-input").focus();
+      };
+      engDropdown.appendChild(opt);
+    });
+  }
+
+  document.getElementById("search-form").onsubmit = (e) => {
+    e.preventDefault();
+    const q = document.getElementById("search-input").value.trim();
+    if (!q) return;
+    send("navigate", { input: q });
+  };
+
+  // Add favorite directly on New Tab
+  document.getElementById("btn-toggle-add-fav").onclick = () => {
+    const row = document.getElementById("add-fav-inline");
+    row.style.display = row.style.display === "none" ? "flex" : "none";
+  };
+  document.getElementById("btn-save-fav").onclick = () => {
+    const title = document.getElementById("fav-title-inp").value.trim();
+    const url = document.getElementById("fav-url-inp").value.trim();
+    if (!url) return;
+    send("add_bookmark_manual", { title: title || url, url });
+    document.getElementById("fav-title-inp").value = "";
+    document.getElementById("fav-url-inp").value = "";
+    document.getElementById("add-fav-inline").style.display = "none";
+  };
+
+  // Customizer controls
+  const drawer = document.getElementById("customizer-drawer");
+  document.getElementById("btn-open-customizer").onclick = () => drawer.classList.add("open");
+  document.getElementById("btn-close-customizer").onclick = () => drawer.classList.remove("open");
+  document.getElementById("btn-open-themes").onclick = () => send("navigate", { input: "duckling://settings" });
+
+  function patchLanding(patch) {
+    settings.landing = { ...(settings.landing || {}), ...patch };
+    send("update_settings", { settings });
+  }
+
+  document.getElementById("sw-ripple").onclick = () => patchLanding({ water_ripple_enabled: !settings.landing.water_ripple_enabled });
+  document.getElementById("sw-hero").onclick = () => patchLanding({ show_hero_logo: !settings.landing.show_hero_logo });
+  document.getElementById("sw-clock").onclick = () => patchLanding({ show_clock: !settings.landing.show_clock });
+  document.getElementById("sw-search").onclick = () => patchLanding({ show_search: !settings.landing.show_search });
+  document.getElementById("sw-favorites").onclick = () => patchLanding({ show_favorites: !settings.landing.show_favorites });
+  document.getElementById("sw-browser-tiles").onclick = () => patchLanding({ show_browser_tiles: !settings.landing.show_browser_tiles });
+
+  document.getElementById("rng-blur").oninput = (e) => {
+    const v = parseInt(e.target.value, 10) || 0;
+    document.getElementById("lbl-blur").textContent = `${v} px`;
+    document.getElementById("custom-bg-layer").style.filter = `blur(${v}px)`;
+  };
+  document.getElementById("rng-blur").onchange = (e) => patchLanding({ custom_bg_blur: parseInt(e.target.value, 10) || 0 });
+  document.getElementById("rng-dim").oninput = (e) => {
+    const v = parseInt(e.target.value, 10) || 0;
+    document.getElementById("lbl-dim").textContent = `${v} %`;
+    document.getElementById("custom-bg-dim").style.opacity = String(v / 100);
+  };
+  document.getElementById("rng-dim").onchange = (e) => patchLanding({ custom_bg_dim: parseInt(e.target.value, 10) || 0 });
+
+  document.getElementById("bg-file-input").onchange = (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result || "");
+      const idx = dataUrl.indexOf("base64,");
+      if (idx === -1) return;
+      const mime = file.type || "image/png";
+      const data_base64 = dataUrl.slice(idx + 7);
+      rippleVersion++;
+      send("upload_custom_bg", { mime, data_base64 });
+    };
+    reader.readAsDataURL(file);
+  };
+  document.getElementById("btn-clear-bg").onclick = () => send("clear_custom_bg");
+
+  window.__ducklingPage = {
+    init(data) {
+      settings = data.settings || {};
+      const landing = settings.landing || {};
+      const perf = settings.performance || {};
+      engines = data.engines || [];
+
+      if (window.__ducklingApplyTheme) {
+        window.__ducklingApplyTheme(settings, !!data.is_incognito);
+      }
+
+      rippleEnabled = landing.water_ripple_enabled !== false && !perf.reduce_animations;
+
+      // Custom background image
+      const bgLayer = document.getElementById("custom-bg-layer");
+      const bgDim = document.getElementById("custom-bg-dim");
+      if (landing.custom_bg_enabled) {
+        bgLayer.style.display = "block";
+        bgLayer.style.backgroundImage = `url(/custom-bg?v=${Date.now()})`;
+        bgLayer.style.filter = `blur(${landing.custom_bg_blur || 0}px)`;
+        bgDim.style.display = "block";
+        bgDim.style.opacity = String((landing.custom_bg_dim ?? 32) / 100);
+      } else {
+        bgLayer.style.display = "none";
+        bgDim.style.display = "none";
+      }
+
+      document.getElementById("incognito-banner").classList.toggle("visible", !!data.is_incognito);
+      document.getElementById("clock-readout").classList.toggle("visible", !!landing.show_clock);
+      document.getElementById("hero-row").classList.toggle("hidden", landing.show_hero_logo === false);
+      document.getElementById("search-form").classList.toggle("hidden", landing.show_search === false);
+
+      const h1 = document.getElementById("hero-title-el");
+      if (h1) h1.innerHTML = 'duckling<span>Web</span>';
+
+      document.getElementById("rng-blur").value = landing.custom_bg_blur || 0;
+      document.getElementById("lbl-blur").textContent = `${landing.custom_bg_blur || 0} px`;
+      document.getElementById("rng-dim").value = landing.custom_bg_dim ?? 32;
+      document.getElementById("lbl-dim").textContent = `${landing.custom_bg_dim ?? 32} %`;
+
+      document.getElementById("sw-ripple").classList.toggle("on", landing.water_ripple_enabled !== false);
+      document.getElementById("sw-hero").classList.toggle("on", landing.show_hero_logo !== false);
+      document.getElementById("sw-clock").classList.toggle("on", !!landing.show_clock);
+      document.getElementById("sw-search").classList.toggle("on", landing.show_search !== false);
+      document.getElementById("sw-favorites").classList.toggle("on", landing.show_favorites !== false);
+      document.getElementById("sw-browser-tiles").classList.toggle("on", !!landing.show_browser_tiles);
+
+      renderEngineSwitcher(settings.search_engine);
+
+      // Favorites + Saved Sessions (only shown when enabled & present, or toggled in customizer)
+      const bookmarks = data.bookmarks || [];
+      const collections = data.collections || [];
+      const favSection = document.getElementById("favorites-section");
+      favSection.classList.toggle("visible", landing.show_favorites !== false);
+
+      const grid = document.getElementById("bookmarks-grid");
+      grid.innerHTML = "";
+      bookmarks.slice(0, 8).forEach(bm => {
+        const card = document.createElement("div");
+        card.className = "dial-card";
+        const iconBox = document.createElement("div");
+        iconBox.className = "dial-icon";
+        const img = document.createElement("img");
+        img.src = bm.favicon || "";
+        img.referrerPolicy = "no-referrer";
+        img.onerror = () => { iconBox.innerHTML = GLOBE_SVG; };
+        if (bm.favicon) iconBox.appendChild(img);
+        else iconBox.innerHTML = GLOBE_SVG;
+
+        const meta = document.createElement("div");
+        meta.className = "dial-meta";
+        const t = document.createElement("div");
+        t.className = "dial-title";
+        t.textContent = bm.title;
+        const h = document.createElement("div");
+        h.className = "dial-host";
+        h.textContent = bm.url.replace(/^https?:\/\//, "").split("/")[0];
+        meta.appendChild(t);
+        meta.appendChild(h);
+
+        const del = document.createElement("button");
+        del.className = "dial-del";
+        del.title = "Aus Fav-Tabs entfernen";
+        del.textContent = "×";
+        del.onclick = (e) => { e.stopPropagation(); send("remove_bookmark", { id: bm.id, url: bm.url }); };
+
+        card.appendChild(iconBox);
+        card.appendChild(meta);
+        card.appendChild(del);
+        card.onclick = () => send("navigate", { input: bm.url });
+        grid.appendChild(card);
+      });
+
+      collections.slice(0, 4).forEach(col => {
+        const card = document.createElement("div");
+        card.className = "dial-card";
+        card.innerHTML = `
+          <div class="dial-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/></svg></div>
+          <div class="dial-meta"><div class="dial-title"></div><div class="dial-host"></div></div>`;
+        card.querySelector(".dial-title").textContent = col.name;
+        card.querySelector(".dial-host").textContent = `${col.tabs.length} Fav-Tabs oeffnen`;
+        card.onclick = () => send("restore_collection", { id: col.id });
+        grid.appendChild(card);
+      });
+
+      document.getElementById("tools-section").classList.toggle("visible", !!landing.show_browser_tiles);
+    }
+  };
+
+  send("get_page_data", { page: "newtab" });
+})();
+</script>
+</body>
+</html>

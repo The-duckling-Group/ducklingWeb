@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="duckling-cyan">
+<head>
+<meta charset="UTF-8">
+<title>Downloads - Duckling Web</title>
+<style>
+/*__THEMES_CSS__*/
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%;
+  min-height: 100vh;
+  background: var(--bg-page);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 13px;
+}
+
+.wrap {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 32px 24px 60px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.header h1 { font-size: 22px; font-weight: 700; }
+.header-sub { color: var(--text-muted); font-size: 13px; margin-top: 3px; }
+
+.new-dl-bar {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+}
+.url-input {
+  flex: 1;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text);
+  font-size: 13px;
+  outline: none;
+}
+.url-input:focus { border-color: var(--accent); }
+
+.btn {
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn:hover { border-color: var(--accent); background: var(--bg-surface-hover); }
+.btn.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; height: 36px; }
+.btn.danger:hover { border-color: var(--danger); color: var(--danger); }
+
+.dl-list { display: flex; flex-direction: column; gap: 10px; }
+
+.dl-card {
+  padding: 14px 16px;
+  border-radius: 11px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dl-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.dl-left { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
+.dl-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.dl-meta { min-width: 0; flex: 1; }
+.dl-name { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dl-url { font-size: 11px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+
+.dl-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+.progress-track {
+  height: 6px;
+  width: 100%;
+  border-radius: 99px;
+  background: var(--bg-input);
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: var(--accent);
+  transition: width 150ms linear;
+}
+.progress-fill.paused { background: var(--warn); }
+.progress-fill.completed { background: var(--ok); }
+.progress-fill.failed, .progress-fill.cancelled { background: var(--danger); }
+
+.dl-stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.empty-state {
+  padding: 40px 20px;
+  text-align: center;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  border: 1px dashed var(--border);
+  color: var(--text-muted);
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div>
+      <h1>Download-Manager</h1>
+      <div class="header-sub" id="dl-dir-label">Zielordner: ...</div>
+    </div>
+    <button class="btn" id="btn-clear-done">Abgeschlossene entfernen</button>
+  </div>
+
+  <form class="new-dl-bar" id="dl-form">
+    <input class="url-input" id="dl-url-input" placeholder="Direkten Download-Link einfuegen (https://...) fuer pausierbaren Download">
+    <button class="btn primary" type="submit">Download starten</button>
+  </form>
+
+  <div class="dl-list" id="dl-list"></div>
+</div>
+
+<script>
+/*__THEME_JS__*/
+(function() {
+  const FILE_SVG = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>';
+  let records = [];
+
+  function send(cmd, extra = {}) {
+    if (window.ipc) {
+      window.ipc.postMessage(JSON.stringify({ cmd, ...extra }));
+    }
+  }
+
+  function fmtBytes(b) {
+    if (!b) return "0 B";
+    const units = ["B", "KB", "MB", "GB"];
+    let i = 0;
+    let val = b;
+    while (val >= 1024 && i < units.length - 1) {
+      val /= 1024;
+      i++;
+    }
+    return `${val.toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
+  }
+
+  function statusLabel(d) {
+    if (d.status === "downloading") return `Laedt (${fmtBytes(d.speed_bps)}/s)`;
+    if (d.status === "paused") return "Pausiert";
+    if (d.status === "completed") return "Abgeschlossen";
+    if (d.status === "cancelled") return "Abgebrochen";
+    return d.error ? `Fehler: ${d.error}` : "Fehlgeschlagen";
+  }
+
+  function render() {
+    const list = document.getElementById("dl-list");
+    list.innerHTML = "";
+    if (records.length === 0) {
+      list.innerHTML = '<div class="empty-state">Noch keine Downloads in dieser Liste.</div>';
+      return;
+    }
+
+    records.forEach(d => {
+      const card = document.createElement("div");
+      card.className = "dl-card";
+
+      const pct = d.status === "completed"
+        ? 100
+        : (d.total_bytes && d.total_bytes > 0 ? Math.min(100, Math.round((d.received_bytes / d.total_bytes) * 100)) : (d.received_bytes > 0 ? 35 : 5));
+
+      const top = document.createElement("div");
+      top.className = "dl-top";
+
+      const left = document.createElement("div");
+      left.className = "dl-left";
+      left.innerHTML = `<div class="dl-icon">${FILE_SVG}</div><div class="dl-meta"><div class="dl-name"></div><div class="dl-url"></div></div>`;
+      left.querySelector(".dl-name").textContent = d.filename;
+      left.querySelector(".dl-url").textContent = d.url;
+
+      const actions = document.createElement("div");
+      actions.className = "dl-actions";
+      const addBtn = (label, fn, cls = "btn") => {
+        const b = document.createElement("button");
+        b.className = cls;
+        b.textContent = label;
+        b.onclick = fn;
+        actions.appendChild(b);
+      };
+
+      if (d.status === "downloading") {
+        addBtn("Pausieren", () => send("download_action", { action: "pause", id: d.id }));
+        addBtn("Abbrechen", () => send("download_action", { action: "cancel", id: d.id }), "btn danger");
+      } else if (d.status === "paused") {
+        addBtn("Fortsetzen", () => send("download_action", { action: "resume", id: d.id }));
+        addBtn("Abbrechen", () => send("download_action", { action: "cancel", id: d.id }), "btn danger");
+      } else if (d.status === "completed") {
+        addBtn("Oeffnen", () => send("download_action", { action: "open", id: d.id }));
+        addBtn("Ordner", () => send("download_action", { action: "reveal", id: d.id }));
+        addBtn("Entfernen", () => send("download_action", { action: "remove", id: d.id }));
+      } else {
+        addBtn("Erneut versuchen", () => send("download_action", { action: "resume", id: d.id }));
+        addBtn("Entfernen", () => send("download_action", { action: "remove", id: d.id }));
+      }
+
+      top.appendChild(left);
+      top.appendChild(actions);
+
+      const track = document.createElement("div");
+      track.className = "progress-track";
+      const fill = document.createElement("div");
+      fill.className = `progress-fill ${d.status}`;
+      fill.style.width = `${pct}%`;
+      track.appendChild(fill);
+
+      const stats = document.createElement("div");
+      stats.className = "dl-stats";
+      const sizeText = d.total_bytes
+        ? `${fmtBytes(d.received_bytes)} / ${fmtBytes(d.total_bytes)} (${pct}%)`
+        : fmtBytes(d.received_bytes);
+      stats.innerHTML = `<span>${statusLabel(d)}</span><span>${sizeText}</span>`;
+
+      card.appendChild(top);
+      card.appendChild(track);
+      card.appendChild(stats);
+      list.appendChild(card);
+    });
+  }
+
+  document.getElementById("dl-form").onsubmit = (e) => {
+    e.preventDefault();
+    const inp = document.getElementById("dl-url-input");
+    const url = inp.value.trim();
+    if (!url) return;
+    inp.value = "";
+    send("download_action", { action: "start", url });
+  };
+
+  document.getElementById("btn-clear-done").onclick = () => {
+    send("download_action", { action: "clear_done" });
+  };
+
+  window.__ducklingPage = {
+    init(data) {
+      window.__ducklingApplyTheme(data.settings, data.is_incognito);
+      document.getElementById("dl-dir-label").textContent = "Zielordner: " + (data.settings.download_dir || "");
+      records = data.downloads || [];
+      render();
+    },
+    updateDownloads(next) {
+      records = next || [];
+      render();
+    }
+  };
+
+  send("get_page_data", { page: "downloads" });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="duckling-cyan">
+<head>
+<meta charset="UTF-8">
+<title>Bibliothek - Duckling Web</title>
+<style>
+/*__THEMES_CSS__*/
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%;
+  min-height: 100vh;
+  background: var(--bg-page);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 13px;
+}
+
+.wrap {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 30px 24px 60px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.tabs-switch {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+}
+.switch-btn {
+  height: 30px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.switch-btn.active {
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.search-input {
+  height: 34px;
+  width: 260px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text);
+  outline: none;
+}
+.search-input:focus { border-color: var(--accent); }
+
+.btn {
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.btn:hover { border-color: var(--accent); background: var(--bg-surface-hover); }
+.btn.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+.btn.danger:hover { border-color: var(--danger); color: var(--danger); }
+
+.add-bm-bar {
+  display: none;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+}
+.add-bm-bar.visible { display: flex; }
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.item-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+.item-row:hover { border-color: var(--accent); background: var(--bg-surface-hover); }
+
+.item-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+.item-icon img { width: 15px; height: 15px; border-radius: 3px; }
+.item-main { flex: 1; min-width: 0; }
+.item-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item-url { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+.item-time { font-size: 11px; color: var(--text-dim); flex-shrink: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="tabs-switch">
+      <button class="switch-btn" id="tab-history">Chronik</button>
+      <button class="switch-btn" id="tab-bookmarks">Fav-Tabs &amp; Lesezeichen</button>
+      <button class="switch-btn" id="tab-collections">Fav-Sessions</button>
+    </div>
+    <div class="controls">
+      <input class="search-input" id="filter-input" placeholder="Filtern nach Titel oder URL...">
+      <button class="btn danger" id="btn-clear-history">Chronik leeren</button>
+      <button class="btn primary" id="btn-save-session" style="display:none">Aktuelle Tabs speichern</button>
+    </div>
+  </div>
+
+  <form class="add-bm-bar" id="add-bm-form">
+    <input class="search-input" id="bm-title" placeholder="Titel (z. B. Rust Docs)" style="flex:1">
+    <input class="search-input" id="bm-url" placeholder="https://doc.rust-lang.org" style="flex:1.4">
+    <button class="btn primary" type="submit">Fav-Tab hinzufuegen</button>
+  </form>
+
+  <div class="rows" id="rows"></div>
+</div>
+
+<script>
+/*__THEME_JS__*/
+(function() {
+  const GLOBE_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';
+  const SESSION_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/></svg>';
+  let mode = location.hostname === "bookmarks" || location.href.includes("bookmarks") ? "bookmarks" : "history";
+  let historyList = [];
+  let bookmarkList = [];
+  let collectionList = [];
+
+  function send(cmd, extra = {}) {
+    if (window.ipc) window.ipc.postMessage(JSON.stringify({ cmd, ...extra }));
+  }
+
+  function makeIcon(url) {
+    const box = document.createElement("div");
+    box.className = "item-icon";
+    if (!url) { box.innerHTML = GLOBE_SVG; return box; }
+    const img = document.createElement("img");
+    img.src = url;
+    img.referrerPolicy = "no-referrer";
+    img.onerror = () => { box.innerHTML = GLOBE_SVG; };
+    box.appendChild(img);
+    return box;
+  }
+
+  function render() {
+    document.getElementById("tab-history").classList.toggle("active", mode === "history");
+    document.getElementById("tab-bookmarks").classList.toggle("active", mode === "bookmarks");
+    document.getElementById("tab-collections").classList.toggle("active", mode === "collections");
+    document.getElementById("btn-clear-history").style.display = mode === "history" ? "inline-flex" : "none";
+    document.getElementById("btn-save-session").style.display = mode === "collections" ? "inline-flex" : "none";
+    document.getElementById("add-bm-form").classList.toggle("visible", mode === "bookmarks");
+
+    const q = document.getElementById("filter-input").value.trim().toLowerCase();
+    const rows = document.getElementById("rows");
+    rows.innerHTML = "";
+
+    if (mode === "collections") {
+      const filtered = !q ? collectionList : collectionList.filter(c =>
+        (c.name || "").toLowerCase().includes(q) ||
+        (c.tabs || []).some(t => (t.title || "").toLowerCase().includes(q) || (t.url || "").toLowerCase().includes(q))
+      );
+      if (filtered.length === 0) {
+        rows.innerHTML = '<div style="padding:28px;text-align:center;color:var(--text-muted);background:var(--bg-surface);border-radius:10px;border:1px solid var(--border)">Noch keine Fav-Sessions gespeichert. Speichere alle offenen Tabs per Rechtsklick auf einen Tab oder oben rechts.</div>';
+        return;
+      }
+      filtered.forEach(col => {
+        const row = document.createElement("div");
+        row.className = "item-row";
+        const icon = document.createElement("div");
+        icon.className = "item-icon";
+        icon.innerHTML = SESSION_SVG;
+        row.appendChild(icon);
+
+        const main = document.createElement("div");
+        main.className = "item-main";
+        const t = document.createElement("div");
+        t.className = "item-title";
+        t.textContent = col.name || "Fav-Session";
+        const u = document.createElement("div");
+        u.className = "item-url";
+        u.textContent = `${(col.tabs || []).length} Tabs: ${(col.tabs || []).map(x => x.title || x.url).slice(0, 4).join(" · ")}`;
+        main.appendChild(t);
+        main.appendChild(u);
+        row.appendChild(main);
+
+        const openBtn = document.createElement("button");
+        openBtn.className = "btn primary";
+        openBtn.textContent = "Alle oeffnen";
+        openBtn.onclick = (e) => { e.stopPropagation(); send("restore_collection", { id: col.id }); };
+
+        const delBtn = document.createElement("button");
+        delBtn.className = "btn danger";
+        delBtn.textContent = "Entfernen";
+        delBtn.onclick = (e) => { e.stopPropagation(); send("delete_collection", { id: col.id }); };
+
+        row.appendChild(openBtn);
+        row.appendChild(delBtn);
+        row.onclick = () => send("restore_collection", { id: col.id });
+        rows.appendChild(row);
+      });
+      return;
+    }
+
+    const list = mode === "history" ? historyList : bookmarkList;
+    const filtered = !q ? list : list.filter(x =>
+      (x.title || "").toLowerCase().includes(q) || (x.url || "").toLowerCase().includes(q)
+    );
+
+    if (filtered.length === 0) {
+      rows.innerHTML = '<div style="padding:28px;text-align:center;color:var(--text-muted);background:var(--bg-surface);border-radius:10px;border:1px solid var(--border)">Keine Eintraege gefunden.</div>';
+      return;
+    }
+
+    filtered.slice(0, 200).forEach(item => {
+      const row = document.createElement("div");
+      row.className = "item-row";
+      row.appendChild(makeIcon(item.favicon));
+
+      const main = document.createElement("div");
+      main.className = "item-main";
+      const t = document.createElement("div");
+      t.className = "item-title";
+      t.textContent = item.title || item.url;
+      const u = document.createElement("div");
+      u.className = "item-url";
+      u.textContent = item.url;
+      main.appendChild(t);
+      main.appendChild(u);
+      row.appendChild(main);
+
+      if (mode === "history" && item.timestamp) {
+        const tm = document.createElement("span");
+        tm.className = "item-time";
+        tm.textContent = new Date(item.timestamp * 1000).toLocaleString("de-DE", {
+          day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"
+        });
+        row.appendChild(tm);
+      }
+
+      const del = document.createElement("button");
+      del.className = "btn danger";
+      del.textContent = "Entfernen";
+      del.onclick = (e) => {
+        e.stopPropagation();
+        if (mode === "history") send("remove_history_entry", { id: item.id });
+        else send("remove_bookmark", { url: item.url });
+      };
+      row.appendChild(del);
+
+      row.onclick = () => send("navigate", { input: item.url });
+      rows.appendChild(row);
+    });
+  }
+
+  document.getElementById("tab-history").onclick = () => { mode = "history"; render(); };
+  document.getElementById("tab-bookmarks").onclick = () => { mode = "bookmarks"; render(); };
+  document.getElementById("tab-collections").onclick = () => { mode = "collections"; render(); };
+  document.getElementById("filter-input").oninput = render;
+  document.getElementById("btn-clear-history").onclick = () => send("clear_history");
+  document.getElementById("btn-save-session").onclick = () => send("save_session_collection", { name: "" });
+
+  document.getElementById("add-bm-form").onsubmit = (e) => {
+    e.preventDefault();
+    const title = document.getElementById("bm-title").value.trim();
+    const url = document.getElementById("bm-url").value.trim();
+    if (!url) return;
+    send("add_bookmark_manual", { title: title || url, url });
+    document.getElementById("bm-title").value = "";
+    document.getElementById("bm-url").value = "";
+  };
+
+  window.__ducklingPage = {
+    init(data) {
+      window.__ducklingApplyTheme(data.settings, data.is_incognito);
+      historyList = data.history || [];
+      bookmarkList = data.bookmarks || [];
+      collectionList = data.collections || [];
+      render();
+    }
+  };
+
+  send("get_page_data", { page: mode });
+})();
+</script>
+</body>
+</html>
