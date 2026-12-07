@@ -193,11 +193,12 @@ jobs:
           \`\`\`
           EOF
 
-          if gh release view "${TAG_NAME}" >/dev/null 2>&1; then
-            gh release upload "${TAG_NAME}" release-assets/* --clobber
-            gh release edit "${TAG_NAME}" --title "ducklingWeb ${TAG_NAME} — Android APK & Windows Release" --notes-file release-notes.md
+          if gh release view "${TAG_NAME}" -R "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release upload "${TAG_NAME}" release-assets/* --clobber -R "${GITHUB_REPOSITORY}"
+            gh release edit "${TAG_NAME}" -R "${GITHUB_REPOSITORY}" --title "ducklingWeb ${TAG_NAME} — Android APK & Windows Release" --notes-file release-notes.md
           else
             gh release create "${TAG_NAME}" release-assets/* \
+              -R "${GITHUB_REPOSITORY}" \
               --title "ducklingWeb ${TAG_NAME} — Android APK & Windows Release" \
               --notes-file release-notes.md
           fi
