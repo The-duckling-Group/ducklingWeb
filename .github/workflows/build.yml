@@ -3,8 +3,12 @@ name: Build Duckling Web (Arch Linux KDE, Windows & Android)
 on:
   push:
     branches: [ "main", "master" ]
+    tags: [ "v*" ]
   pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build-arch-linux:
@@ -40,6 +44,7 @@ jobs:
           cp arch/ducklingweb.desktop dist/ducklingweb-arch-kde/usr/share/applications/
           cp assets/Duck.png dist/ducklingweb-arch-kde/usr/share/pixmaps/ducklingweb.png
           cp arch/PKGBUILD arch/install-arch.sh dist/ducklingweb-arch-kde/
+          tar -czf dist/ducklingWeb-arch-linux-kde-x86_64.tar.gz -C dist ducklingweb-arch-kde
 
       - name: Upload Arch Linux / DucklingOS Build Artifact
         uses: actions/upload-artifact@v4
@@ -47,7 +52,7 @@ jobs:
           name: ducklingweb-arch-linux-kde-x86_64
           path: |
             target/release/ducklingweb
-            dist/ducklingweb-arch-kde/
+            dist/ducklingWeb-arch-linux-kde-x86_64.tar.gz
 
   build-windows:
     name: Windows x86_64 (WebView2)
@@ -65,13 +70,22 @@ jobs:
       - name: Build Windows Release Binary
         run: cargo build --release --bin ducklingweb
 
+      - name: Package Windows Release ZIP
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item target/release/ducklingweb.exe dist/ducklingweb.exe
+          Copy-Item WebView2Loader.dll dist/WebView2Loader.dll
+          Compress-Archive -Force -Path target/release/ducklingweb.exe, WebView2Loader.dll, README.md -DestinationPath dist/ducklingWeb-windows-x86_64.zip
+
       - name: Upload Windows Build Artifact
         uses: actions/upload-artifact@v4
         with:
           name: ducklingweb-windows-x86_64
           path: |
-            target/release/ducklingweb.exe
-            WebView2Loader.dll
+            dist/ducklingweb.exe
+            dist/WebView2Loader.dll
+            dist/ducklingWeb-windows-x86_64.zip
 
   build-android:
     name: Android Universal APK (Rust Core + Native WebView)
@@ -94,6 +108,11 @@ jobs:
       - name: Install cargo-ndk
         run: cargo install cargo-ndk
 
+      - name: Ensure Android SDK Build-Tools 35 & Platform 35
+        run: |
+          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
+
       - name: Build Signed Android APK
         run: |
           chmod +x android/build-apk.sh
@@ -104,3 +123,81 @@ jobs:
         with:
           name: ducklingweb-android-universal-apk
           path: dist/ducklingWeb-android-universal.apk
+
+  publish-release:
+    name: Publish GitHub Release (Android APK + Windows EXE + Arch KDE)
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build-android, build-windows, build-arch-linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download All Platform Build Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-Input
+
+      - name: Collect Release Binaries & Compute SHA-256 Checksums
+        run: |
+          mkdir -p release-assets
+          find release-Input -name "ducklingWeb-android-universal.apk" -exec cp {} release-assets/ \;
+          find release-Input -name "ducklingweb.exe" -exec cp {} release-assets/ \;
+          find release-Input -name "WebView2Loader.dll" -exec cp {} release-assets/ \;
+          find release-Input -name "ducklingWeb-windows-x86_64.zip" -exec cp {} release-assets/ \;
+          find release-Input -name "ducklingWeb-arch-linux-kde-x86_64.tar.gz" -exec cp {} release-assets/ \;
+          ls -lh release-assets/
+          (cd release-assets && sha256sum * > SHA256SUMS.txt)
+          cat release-assets/SHA256SUMS.txt
+
+      - name: Generate Release Notes & Publish Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          CHECKSUMS="$(cat release-assets/SHA256SUMS.txt)"
+          cat <<EOF > release-notes.md
+          # ducklingWeb ${TAG_NAME} — Android Universal APK, Windows & Arch Linux Release
+
+          Offizielles Multi-Plattform-Release von **ducklingWeb** mit nativem Rust-Kern und 1:1 Feature-Parität auf **Android**, **Windows 10/11** und **Arch Linux / DucklingOS (KDE Plasma)**.
+
+          ---
+
+          ## Downloads in diesem Release
+
+          ### 1. Android (Smartphone & Tablet — Android 8.0+ / API 26–35)
+          - **\`ducklingWeb-android-universal.apk\`** — Signierte Universal-APK (\`arm64-v8a\`, \`armeabi-v7a\`, \`x86_64\`) mit nativem Rust-Browserkern (\`libducklingweb.so\`).
+
+          ### 2. Windows 10 / 11 (x86_64 — WebView2)
+          - **\`ducklingWeb-windows-x86_64.zip\`** — Komplettpaket (\`ducklingweb.exe\` + \`WebView2Loader.dll\` + \`README.md\`).
+          - **\`ducklingweb.exe\`** & **\`WebView2Loader.dll\`** — Direkte Einzeldateien (beide Dateien im selben Ordner ablegen).
+
+          ### 3. Arch Linux / DucklingOS (KDE Plasma x86_64)
+          - **\`ducklingWeb-arch-linux-kde-x86_64.tar.gz\`** — Vorkompiliertes Arch/KDE-Paket inkl. Launcher, Desktop-Entry und \`PKGBUILD\`.
+
+          ---
+
+          ## Enthaltene Features (Android & Desktop)
+          - **Nativer Rust-Browser-Kern:** Schnelle Multi-Tab-Engine ohne Electron-Overhead.
+          - **Touch-optimierte Mobile Chrome & Desktop-Modus auf Android:** Farbige Tab-Gruppen, Anpinnen, Audio-Mute pro Tab, Privater Modus, Tab-Wiederherstellung, RAM-Tab-Sleep, Desktop-/Mobil-Umschalter pro Tab, Vollbild-Video & Widevine/EME-DRM sowie Registrierung als Android-Standardbrowser.
+          - **Erweiterungen & Extension Studio (\`duckling://extensions\`):** Echte Firefox Add-ons (\`.xpi\`), Chrome (\`.crx\`), Userscripts (\`.user.js\`) per 1-Klick (Dark Reader, uBlock Origin, Return YouTube Dislike, SponsorBlock), URL oder Datei installieren + eigene JS/CSS-Erweiterungen live im Browser bauen.
+          - **Integrierte Side-KI:** \`Gemini Direct API\`, \`Gemini Web\`, \`Duck.ai\`, \`ChatGPT\`, \`Claude\` & \`Perplexity\` inkl. 1-Klick-Seitenkontext-Analyse.
+          - **Duckling Shield & HTTPS-First:** Integrierter Tracker- & Werbeblocker, Smart-Redirect-Unwrapper & automatisches HTTPS-Upgrade.
+          - **13 Themes + Eigene Farben + Live \`userChrome.css\`:** Inkl. anpassbarer Startseite mit Wasser-Ripple-Effekt & eigenem Hintergrundbild.
+          - **100 % Lokale Datenhaltung:** Passwörter, Fav-Tabs, Fav-Sessions, Chronik, Lesezeichen-Import und Download-Manager (mit Pause/Fortsetzen) bleiben vollständig offline auf dem Gerät.
+
+          ---
+
+          ## SHA-256 Prüfsummen
+          \`\`\`text
+          ${CHECKSUMS}
+          \`\`\`
+          EOF
+
+          if gh release view "${TAG_NAME}" >/dev/null 2>&1; then
+            gh release upload "${TAG_NAME}" release-assets/* --clobber
+            gh release edit "${TAG_NAME}" --title "ducklingWeb ${TAG_NAME} — Android APK & Windows Release" --notes-file release-notes.md
+          else
+            gh release create "${TAG_NAME}" release-assets/* \
+              --title "ducklingWeb ${TAG_NAME} — Android APK & Windows Release" \
+              --notes-file release-notes.md
+          fi
