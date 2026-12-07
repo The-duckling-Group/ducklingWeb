@@ -476,12 +476,13 @@ dependencies = [
 
 [[package]]
 name = "ducklingweb"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "base64",
  "dirs",
  "gtk",
  "image",
+ "jni",
  "open",
  "rusqlite",
  "serde",

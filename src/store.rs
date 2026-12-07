@@ -244,10 +244,19 @@ impl BrowserStore {
         let base_dir = dirs::data_local_dir()
             .unwrap_or_else(|| PathBuf::from("."))
             .join("ducklingweb");
+        Self::load_from_dir(base_dir, None)
+    }
+
+    pub fn load_from_dir(base_dir: PathBuf, default_download_dir: Option<PathBuf>) -> Self {
         let _ = fs::create_dir_all(&base_dir);
 
-        let settings: BrowserSettings =
+        let mut settings: BrowserSettings =
             Self::read_json(&base_dir.join("settings.json")).unwrap_or_default();
+        if let Some(dl) = default_download_dir {
+            if settings.download_dir.is_empty() || settings.download_dir == "." {
+                settings.download_dir = dl.to_string_lossy().to_string();
+            }
+        }
 
         let bookmarks: Vec<Bookmark> = Self::read_json(&base_dir.join("bookmarks.json"))
             .unwrap_or_else(Self::default_bookmarks);

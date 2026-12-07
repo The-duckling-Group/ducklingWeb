@@ -1,3 +1,7 @@
 /target/
+/dist/
+/android/build/
+/android/app/src/main/jniLibs/
 *.part
 *.log
+*.keystore
