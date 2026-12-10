@@ -158,6 +158,88 @@ html, body {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+
+.account-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  padding: 9px 10px;
+  border-radius: 9px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+}
+.account-card.connected {
+  border-color: rgba(0, 210, 255, 0.35);
+}
+.account-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: 1;
+}
+.account-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+.account-meta { min-width: 0; display: flex; flex-direction: column; }
+.account-name { font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.account-sub { font-size: 10.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.account-pill-btn {
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.account-pill-btn.primary {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+
+.mobile-quick-row {
+  display: none;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+.mobile-quick-row.visible { display: grid; }
+.mobile-qbtn {
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.mobile-qbtn.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
 </style>
 </head>
 <body>
@@ -168,6 +250,24 @@ html, body {
       <span>ducklingWeb</span>
     </div>
     <button class="close-btn" id="btn-close" title="Menue schliessen">×</button>
+  </div>
+
+  <div class="account-card" id="menu-account-card">
+    <div class="account-left" id="menu-account-open" style="cursor:pointer">
+      <div class="account-avatar" id="menu-acc-avatar">D</div>
+      <div class="account-meta">
+        <span class="account-name" id="menu-acc-name">Duckling Account</span>
+        <span class="account-sub" id="menu-acc-sub">Optional · Lokaler Modus</span>
+      </div>
+    </div>
+    <button class="account-pill-btn primary" id="menu-acc-action">Login</button>
+  </div>
+
+  <div class="mobile-quick-row" id="mobile-quick-row">
+    <button class="mobile-qbtn" id="mq-forward" title="Vorwärts">Vor →</button>
+    <button class="mobile-qbtn" id="mq-reload" title="Neu laden">Reload</button>
+    <button class="mobile-qbtn" id="mq-desktop" title="Desktop-Website">Desktop</button>
+    <button class="mobile-qbtn" id="mq-share" title="Link teilen">Teilen</button>
   </div>
 
   <div class="section-label">Tabs &amp; Favoriten</div>
@@ -319,6 +419,25 @@ html, body {
   document.getElementById("btn-zoom-in").onclick = () => send("zoom", { delta: 0.1 });
   document.getElementById("btn-zoom-reset").onclick = () => send("zoom_reset");
 
+  document.getElementById("mq-forward").onclick = () => { send("forward"); send("close_right_panel"); };
+  document.getElementById("mq-reload").onclick = () => { send("reload"); send("close_right_panel"); };
+  document.getElementById("mq-desktop").onclick = () => { send("toggle_desktop_mode"); send("close_right_panel"); };
+  document.getElementById("mq-share").onclick = () => { send("share_active_tab"); send("close_right_panel"); };
+
+  let lastAccountConnected = false;
+  document.getElementById("menu-account-open").onclick = () => {
+    send("close_right_panel");
+    send("open_internal", { url: "duckling://settings#account" });
+  };
+  document.getElementById("menu-acc-action").onclick = () => {
+    if (lastAccountConnected) {
+      send("duckling_account_sync_now", { direction: "auto" });
+    } else {
+      send("close_right_panel");
+      send("duckling_account_login", { mode: "portal" });
+    }
+  };
+
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape") send("close_right_panel");
   });
@@ -328,6 +447,37 @@ html, body {
       window.__ducklingApplyTheme(payload.settings, payload.is_incognito);
       const zoomPct = Math.round((payload.zoom || 1.0) * 100);
       document.getElementById("zoom-val").textContent = zoomPct + "%";
+
+      const isMobile = typeof payload.is_desktop_mode === "boolean";
+      const mqRow = document.getElementById("mobile-quick-row");
+      mqRow.classList.toggle("visible", isMobile);
+      document.getElementById("mq-desktop").classList.toggle("active", !!payload.is_desktop_mode);
+
+      const acc = payload.account || {};
+      lastAccountConnected = !!acc.connected;
+      const card = document.getElementById("menu-account-card");
+      card.classList.toggle("connected", lastAccountConnected);
+      const av = document.getElementById("menu-acc-avatar");
+      const nameEl = document.getElementById("menu-acc-name");
+      const subEl = document.getElementById("menu-acc-sub");
+      const actBtn = document.getElementById("menu-acc-action");
+      if (lastAccountConnected) {
+        if (acc.avatar_url) {
+          av.innerHTML = `<img src="${String(acc.avatar_url).replace(/"/g, "&quot;")}" referrerpolicy="no-referrer" style="width:100%;height:100%;border-radius:50%;object-fit:cover">`;
+        } else {
+          av.textContent = (acc.label || "D").slice(0, 1).toUpperCase();
+        }
+        nameEl.textContent = acc.label || "Duckling Account";
+        subEl.textContent = acc.last_sync_error || acc.last_sync_status || acc.email || "Synchronisiert";
+        actBtn.textContent = "Sync";
+        actBtn.classList.remove("primary");
+      } else {
+        av.textContent = "D";
+        nameEl.textContent = "Duckling Account";
+        subEl.textContent = "Optional · Cloud-Sync";
+        actBtn.textContent = "Login";
+        actBtn.classList.add("primary");
+      }
     }
   };
 

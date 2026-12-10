@@ -541,6 +541,10 @@ html, body {
 .hosts-list { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
 .host-tag { font-size: 11px; font-family: var(--font-mono); padding: 2px 7px; border-radius: 4px; background: var(--bg-input); border: 1px solid var(--border); color: var(--text-muted); }
 .pw-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 10px; }
+.account-btn { position: relative; }
+.account-btn.connected { border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent); }
+.account-avatar { width: 18px; height: 18px; border-radius: 50%; object-fit: cover; display: block; }
+.account-dot { position: absolute; right: 2px; bottom: 2px; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); border: 1.5px solid var(--bg-chrome); }
 </style>
 <style id="duckling-user-chrome"></style>
 </head>
@@ -586,6 +590,7 @@ html, body {
 
     <div class="nav-group">
       <button class="icon-btn" id="btn-ai-sidebar" title="Side-KI / Gemini oeffnen (Ctrl+Shift+A)"></button>
+      <button class="icon-btn account-btn" id="btn-account" title="Duckling Account &amp; Cloud-Sync (optional)"></button>
       <button class="icon-btn hidden" id="btn-downloads" title="Downloads (Ctrl+J)">
         <span id="dl-icon"></span>
         <span class="dl-badge" id="dl-badge"></span>
@@ -627,7 +632,8 @@ html, body {
     menu: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>',
     volumeOn: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>',
     volumeOff: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>',
-    search: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>'
+    search: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
+    user: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>'
   };
 
   document.getElementById("btn-tab-switcher").innerHTML = SVG.tabsList;
@@ -639,6 +645,7 @@ html, body {
   document.getElementById("btn-home").innerHTML = SVG.home;
   document.getElementById("shield-icon").innerHTML = SVG.shield;
   document.getElementById("btn-ai-sidebar").innerHTML = SVG.ai;
+  document.getElementById("btn-account").innerHTML = SVG.user;
   document.getElementById("dl-icon").innerHTML = SVG.download;
   document.getElementById("btn-history").innerHTML = SVG.history;
   document.getElementById("btn-settings").innerHTML = SVG.settings;
@@ -656,7 +663,8 @@ html, body {
     engines: [],
     active_downloads: 0,
     right_panel: "none",
-    pending_password: null
+    pending_password: null,
+    account: null
   };
   let activeDrawer = null;
   let drawerCtx = {};
@@ -873,6 +881,21 @@ html, body {
 
     document.getElementById("btn-ai-sidebar").classList.toggle("active", state.right_panel === "ai");
     document.getElementById("btn-menu").classList.toggle("active", state.right_panel === "menu");
+
+    const accBtn = document.getElementById("btn-account");
+    const acc = state.account || {};
+    accBtn.classList.toggle("connected", !!acc.connected);
+    accBtn.classList.toggle("active", activeDrawer === "account");
+    if (acc.connected && acc.avatar_url) {
+      accBtn.innerHTML = `<img class="account-avatar" src="${escHtml(acc.avatar_url)}" alt="" referrerpolicy="no-referrer"><span class="account-dot"></span>`;
+      accBtn.title = `Duckling Account: ${acc.label || acc.email || "Verbunden"}`;
+    } else if (acc.connected) {
+      accBtn.innerHTML = SVG.user + '<span class="account-dot"></span>';
+      accBtn.title = `Duckling Account: ${acc.label || acc.email || "Verbunden"}`;
+    } else {
+      accBtn.innerHTML = SVG.user;
+      accBtn.title = "Duckling Account (optional anmelden & synchronisieren)";
+    }
 
     const bmBar = document.getElementById("bookmarks-bar");
     bmBar.classList.toggle("hidden", state.settings.show_bookmarks_bar === false);
@@ -1135,6 +1158,61 @@ html, body {
       return;
     }
 
+    if (activeDrawer === "account") {
+      const acc = state.account || {};
+      const card = document.createElement("div");
+      card.className = "drawer-card";
+      if (acc.connected) {
+        const avatarHtml = acc.avatar_url
+          ? `<img src="${escHtml(acc.avatar_url)}" referrerpolicy="no-referrer" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:1px solid var(--accent)">`
+          : `<div style="width:36px;height:36px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:700">${escHtml((acc.label || "D").slice(0, 1).toUpperCase())}</div>`;
+        card.innerHTML = `
+          <div class="popover-grid" style="align-items:center">
+            <div class="popover-section" style="display:flex;align-items:center;gap:12px">
+              ${avatarHtml}
+              <div style="min-width:0">
+                <div class="popover-title" style="margin-bottom:2px">${escHtml(acc.label || "Duckling Account")}</div>
+                <div class="popover-sub" style="margin:0">${escHtml(acc.email || acc.username || "Clerk OAuth verbunden")}</div>
+                <div style="font-size:11px;color:${acc.last_sync_error ? "var(--danger)" : "var(--ok)"};margin-top:3px">${escHtml(acc.last_sync_error || acc.last_sync_status || "Synchronisiert")}</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+              <button class="btn primary" id="acc-sync-now">Jetzt syncen</button>
+              <button class="btn" id="acc-settings">Sync-Einstellungen</button>
+              <button class="btn" id="acc-portal">Portal</button>
+              <button class="btn danger" id="acc-logout">Abmelden</button>
+              <button class="btn" id="acc-close">×</button>
+            </div>
+          </div>`;
+        drawer.appendChild(card);
+        document.getElementById("acc-sync-now").onclick = () => send("duckling_account_sync_now", { direction: "auto" });
+        document.getElementById("acc-settings").onclick = () => { closeDrawer(); send("open_internal", { url: "duckling://settings#account" }); };
+        document.getElementById("acc-portal").onclick = () => { closeDrawer(); send("duckling_account_open_portal"); };
+        document.getElementById("acc-logout").onclick = () => { send("duckling_account_logout"); closeDrawer(); };
+        document.getElementById("acc-close").onclick = closeDrawer;
+      } else {
+        card.innerHTML = `
+          <div class="popover-grid" style="align-items:center">
+            <div class="popover-section">
+              <div class="popover-title">${SVG.user} Duckling Account &amp; Cloud-Sync (optional)</div>
+              <div class="popover-sub" style="margin:0">Melde dich freiwillig über <strong>accounts.ducklingos.me</strong> (Clerk OAuth) an, um Einstellungen, Themes, Fav-Tabs, Sessions und eigene Erweiterungen über Windows, Linux &amp; Android zu synchronisieren. Ohne Login bleibt alles 100% lokal.</div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+              <button class="btn primary" id="acc-login">Mit Duckling Account anmelden</button>
+              <button class="btn" id="acc-signup">Registrieren</button>
+              <button class="btn" id="acc-settings">Einstellungen</button>
+              <button class="btn" id="acc-close">×</button>
+            </div>
+          </div>`;
+        drawer.appendChild(card);
+        document.getElementById("acc-login").onclick = () => { closeDrawer(); send("duckling_account_login", { mode: "portal" }); };
+        document.getElementById("acc-signup").onclick = () => { closeDrawer(); send("duckling_account_login", { mode: "signup" }); };
+        document.getElementById("acc-settings").onclick = () => { closeDrawer(); send("open_internal", { url: "duckling://settings#account" }); };
+        document.getElementById("acc-close").onclick = closeDrawer;
+      }
+      return;
+    }
+
     if (activeDrawer === "password" && state.pending_password) {
       const p = state.pending_password;
       const card = document.createElement("div");
@@ -1164,6 +1242,7 @@ html, body {
   document.getElementById("btn-settings").onclick = () => { closeDrawer(); send("open_internal", { url: "duckling://settings" }); };
   document.getElementById("btn-shield").onclick = () => activeDrawer === "shield" ? closeDrawer() : openDrawer("shield");
   document.getElementById("btn-security").onclick = () => activeDrawer === "shield" ? closeDrawer() : openDrawer("shield");
+  document.getElementById("btn-account").onclick = () => activeDrawer === "account" ? closeDrawer() : openDrawer("account");
   document.getElementById("btn-ai-sidebar").onclick = () => { closeDrawer(); send("toggle_right_panel", { mode: "ai" }); };
   document.getElementById("btn-menu").onclick = () => { closeDrawer(); send("toggle_right_panel", { mode: "menu" }); };
 

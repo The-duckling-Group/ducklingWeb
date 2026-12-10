@@ -68,6 +68,10 @@ pub fn resolve_duckling_protocol_with_bg(
             protocol_response(200, "text/html; charset=utf-8", inject_assets(AIHEADER_HTML_TMPL))
         }
         "ai" => protocol_response(200, "text/html; charset=utf-8", inject_assets(AI_HTML_TMPL)),
+        "account/callback" | "auth/clerk/callback" => {
+            const CALLBACK_HTML: &str = r#"<!DOCTYPE html><html lang="de"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Duckling Account</title><style>body{background:#0c121e;color:#e7eef8;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;text-align:center}.box{background:#161f30;border:1px solid #202c42;border-radius:14px;padding:28px 32px;max-width:420px}h2{color:#00d2ff;margin:0 0 8px;font-size:19px}p{color:#8ea0b8;font-size:13.5px;margin:0}</style></head><body><div class="box"><h2>Duckling Account wird synchronisiert…</h2><p>Deine Anmeldung über Clerk OAuth wird abgeschlossen.</p></div><script>/*__THEME_JS__*/(function(){try{if(window.ipc){window.ipc.postMessage(JSON.stringify({cmd:"duckling_account_callback_hit",href:location.href}));}}catch(_){}setTimeout(function(){if(window.ipc){window.ipc.postMessage(JSON.stringify({cmd:"open_internal",url:"duckling://settings#account"}));}},900);})();</script></body></html>"#;
+            protocol_response(200, "text/html; charset=utf-8", inject_assets(CALLBACK_HTML))
+        }
         "custom-bg" => {
             if let Some((path, mime)) = custom_bg {
                 if let Ok(bytes) = fs::read(path) {

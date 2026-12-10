@@ -22,7 +22,8 @@
 - **Tab-Management:** Tab-Gruppen mit Farben, Anpinnen, Audio-Mute pro Tab, Privater Modus, Fav-Sessions und automatischer RAM-Tab-Sleep.
 - **Duckling Shield & HTTPS-First:** Integrierter Tracker-/Ad-Blocker (Navigation, Subresources, `fetch` & `sendBeacon`), Smart-Redirect-Unwrapper und HTTPS-First-Upgrade.
 - **13 Themes + Eigene Benutzerfarben + Live `userChrome.css`:** Volle optische Anpassbarkeit wie in Firefox inkl. Wasser-Ripple-Startseite & eigenem Hintergrundbild.
-- **100% Lokale Datenhaltung:** Passwörter, Einstellungen, Fav-Tabs, Downloads (mit Pause/Fortsetzen via HTTP-Range) und Chronik liegen ausschließlich lokal auf dem Gerät.
+- **Optionales Duckling Account System & Cloud-Sync (Clerk OAuth — `accounts.ducklingos.me`):** Melde dich nach Wahl an, um Browser-Einstellungen, Themes, `userChrome.css`, Fav-Tabs, gespeicherte Sessions und eigene Erweiterungen nahtlos zwischen Windows, Arch Linux / DucklingOS und Android zu synchronisieren. Ohne Anmeldung bleibt der Browser zu 100 % offline & lokal; lokale Passwörter, Download-Pfade und API-Keys verlassen niemals dein Gerät.
+- **100% Lokale Datenhaltung:** Passwörter, Einstellungen, Fav-Tabs, Downloads (mit Pause/Fortsetzen via HTTP-Range) und Chronik liegen lokal auf dem Gerät.
 
 ---
 
@@ -108,7 +109,7 @@ ducklingWeb/
 │   ├── downloads.rs          # Multithreaded Download-Manager mit Pause/Fortsetzen
 │   ├── importer.rs           # Profil-Importer für Firefox, LibreWolf, Chrome, Edge, Brave, Vivaldi
 │   ├── store.rs              # 100% lokale JSON-Persistenz (Settings, Passwords, Bookmarks, History)
-│   ├── account.rs            # Vorbereiteter Hintergrund-Connector für das zukünftige Duckling Account System
+│   ├── account.rs            # Optionales Duckling Account System & Clerk OAuth Cloud-Sync (accounts.ducklingos.me)
 │   └── ui/                   # Interne Browser-Oberflächen (Desktop & Mobile Chrome, Newtab, Settings, KI...)
 ├── build.rs                  # Automatische Bereitstellung der WebView2Loader.dll unter Windows
 ├── Cargo.toml                # Rust-Crate-Konfiguration (Desktop Binary + Android Native Library)

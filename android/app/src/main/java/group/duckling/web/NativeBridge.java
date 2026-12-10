@@ -17,5 +17,6 @@ public final class NativeBridge {
     public static native String nativeOnNewWindowRequest(long tabId, String url);
     public static native String nativeOnDownloadRequested(String url, String suggestedFilename);
     public static native String nativeOnExternalIntentUrl(String url);
+    public static native String nativeOnClerkCookies(long tabId, String cookieHeader, boolean isInitialLink);
     public static native void nativeOnAppClosing();
 }

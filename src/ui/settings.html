@@ -404,85 +404,220 @@ html, body {
       <input type="text" id="settings-search" placeholder="Einstellung suchen...">
     </div>
 
-    <div class="nav-group-label">Browser &amp; UI</div>
-    <button class="nav-tab active" data-tab="general">
-      <span class="nav-tab-left">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        <span>Allgemein &amp; Leiste</span>
-      </span>
-    </button>
-    <button class="nav-tab" data-tab="landing">
-      <span class="nav-tab-left">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/></svg>
-        <span>Startseite (New Tab)</span>
-      </span>
-    </button>
-    <button class="nav-tab" data-tab="favtabs">
-      <span class="nav-tab-left">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
-        <span>Fav-Tabs &amp; Favoriten</span>
-      </span>
-      <span class="nav-badge" id="badge-fav-count">0</span>
-    </button>
-    <button class="nav-tab" data-tab="appearance">
-      <span class="nav-tab-left">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
-        <span>Themes &amp; Farben</span>
-      </span>
-    </button>
+    <div class="sidebar-nav">
+      <div class="nav-group-label">Account &amp; Sync</div>
+      <button class="nav-tab" data-tab="account">
+        <span class="nav-tab-left">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span>Duckling Account</span>
+        </span>
+        <span class="nav-badge" id="badge-account-status">Lokal</span>
+      </button>
 
-    <div class="nav-group-label">Suche &amp; Schutz</div>
-    <button class="nav-tab" data-tab="search">
-      <span class="nav-tab-left">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <span>Suchmaschinen</span>
-      </span>
-    </button>
-    <button class="nav-tab" data-tab="privacy">
-      <span class="nav-tab-left">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-        <span>Datenschutz &amp; Schutz</span>
-      </span>
-    </button>
-    <button class="nav-tab" data-tab="passwords">
-      <span class="nav-tab-left">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-        <span>Passwörter (Lokal)</span>
-      </span>
-      <span class="nav-badge" id="badge-pw-count">0</span>
-    </button>
+      <div class="nav-group-label">Browser &amp; UI</div>
+      <button class="nav-tab active" data-tab="general">
+        <span class="nav-tab-left">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Allgemein &amp; Leiste</span>
+        </span>
+      </button>
+      <button class="nav-tab" data-tab="landing">
+        <span class="nav-tab-left">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/></svg>
+          <span>Startseite (New Tab)</span>
+        </span>
+      </button>
+      <button class="nav-tab" data-tab="favtabs">
+        <span class="nav-tab-left">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          <span>Fav-Tabs &amp; Favoriten</span>
+        </span>
+        <span class="nav-badge" id="badge-fav-count">0</span>
+      </button>
+      <button class="nav-tab" data-tab="appearance">
+        <span class="nav-tab-left">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+          <span>Themes &amp; Farben</span>
+        </span>
+      </button>
 
-    <div class="nav-group-label">System &amp; Daten</div>
-    <button class="nav-tab" data-tab="performance">
-      <span class="nav-tab-left">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-        <span>Leistung &amp; RAM</span>
-      </span>
-    </button>
-    <button class="nav-tab" data-tab="import">
-      <span class="nav-tab-left">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        <span>Daten importieren</span>
-      </span>
-    </button>
-    <button class="nav-tab" data-tab="about">
-      <span class="nav-tab-left">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-        <span>System &amp; Info</span>
-      </span>
-    </button>
+      <div class="nav-group-label">Suche &amp; Schutz</div>
+      <button class="nav-tab" data-tab="search">
+        <span class="nav-tab-left">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span>Suchmaschinen</span>
+        </span>
+      </button>
+      <button class="nav-tab" data-tab="privacy">
+        <span class="nav-tab-left">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span>Datenschutz &amp; Schutz</span>
+        </span>
+      </button>
+      <button class="nav-tab" data-tab="passwords">
+        <span class="nav-tab-left">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span>Passwörter (Lokal)</span>
+        </span>
+        <span class="nav-badge" id="badge-pw-count">0</span>
+      </button>
 
-    <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border)">
-      <button class="nav-tab" id="btn-open-extensions" style="width:100%">
+      <div class="nav-group-label">System &amp; Daten</div>
+      <button class="nav-tab" data-tab="performance">
+        <span class="nav-tab-left">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          <span>Leistung &amp; RAM</span>
+        </span>
+      </button>
+      <button class="nav-tab" data-tab="import">
+        <span class="nav-tab-left">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Daten importieren</span>
+        </span>
+      </button>
+      <button class="nav-tab" data-tab="about">
+        <span class="nav-tab-left">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          <span>System &amp; Info</span>
+        </span>
+      </button>
+
+      <button class="nav-tab" id="btn-open-extensions">
         <span class="nav-tab-left">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/></svg>
-          <span>Erweiterungen (.xpi / Studio)</span>
+          <span>Erweiterungen</span>
         </span>
       </button>
     </div>
   </aside>
 
   <main id="settings-main">
+    <!-- Duckling Account & Cloud Sync (Optional via Clerk OAuth) -->
+    <section class="panel" id="panel-account">
+      <div class="panel-header">
+        <div>
+          <h1 class="panel-title">Duckling Account &amp; Cloud-Sync</h1>
+          <p class="panel-desc">Melde dich optional über <strong>accounts.ducklingos.me</strong> (Clerk OAuth) an, um Einstellungen, Themes, Fav-Tabs, Sessions und eigene Erweiterungen zwischen Windows, Arch Linux &amp; Android zu synchronisieren.</p>
+        </div>
+      </div>
+
+      <div class="card" id="acc-card-signed-out">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap">
+          <div>
+            <div class="card-title">Optionales Cloud-Profil (Clerk OAuth)</div>
+            <div class="setting-sub" style="margin-top:4px;line-height:1.5">
+              Ohne Anmeldung arbeitet ducklingWeb zu 100 % offline &amp; lokal. Mit deinem Duckling Account bleiben deine Browser-Einstellungen auf allen Plattformen synchron.
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn primary" id="btn-acc-login" type="button">Mit Duckling Account anmelden</button>
+            <button class="btn" id="btn-acc-signup" type="button">Neues Konto erstellen</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="acc-card-signed-in" style="display:none;border-color:rgba(0,210,255,0.4)">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap">
+          <div style="display:flex;align-items:center;gap:12px;min-width:0">
+            <div id="acc-avatar-slot" style="width:46px;height:46px;border-radius:50%;background:var(--accent-soft);border:1.5px solid var(--accent);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;color:var(--accent);overflow:hidden;flex-shrink:0">D</div>
+            <div style="min-width:0">
+              <div id="acc-display-name" style="font-size:15px;font-weight:700">Duckling User</div>
+              <div id="acc-email" style="font-size:12px;color:var(--text-muted)">—</div>
+              <div id="acc-sync-status" style="font-size:11.5px;color:var(--ok);margin-top:3px">Synchronisiert</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn primary" id="btn-acc-sync-now" type="button">Jetzt synchronisieren</button>
+            <button class="btn" id="btn-acc-pull" type="button">Von Cloud laden</button>
+            <button class="btn" id="btn-acc-portal" type="button">Account-Portal</button>
+            <button class="btn danger" id="btn-acc-logout" type="button">Abmelden</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Was wird plattformübergreifend synchronisiert?</div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Automatische Synchronisation</div>
+            <div class="setting-sub">Synchronisiert Änderungen automatisch beim Start und beim Speichern</div>
+          </div>
+          <button class="switch" id="sw-sync-auto" type="button"></button>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Browser-Einstellungen, Themes, Farben &amp; userChrome.css</div>
+            <div class="setting-sub">Synchronisiert Suchmaschine, Startseite, Duckling Shield, Themes &amp; KI-Anbieter (lokale Pfade &amp; API-Keys bleiben gerätespezifisch)</div>
+          </div>
+          <button class="switch" id="sw-sync-settings" type="button"></button>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Fav-Tabs &amp; Lesezeichen</div>
+            <div class="setting-sub">Synchronisiert deine gespeicherten Favoriten-Kacheln und Lesezeichen</div>
+          </div>
+          <button class="switch" id="sw-sync-bookmarks" type="button"></button>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Gespeicherte Tab-Sessions (Collections)</div>
+            <div class="setting-sub">Synchronisiert deine gespeicherten Tab-Sammlungen</div>
+          </div>
+          <button class="switch" id="sw-sync-collections" type="button"></button>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Eigene Erweiterungen &amp; Userscripts</div>
+            <div class="setting-sub">Synchronisiert deine im Erweiterungs-Studio erstellten Skripte &amp; CSS-Mods</div>
+          </div>
+          <button class="switch" id="sw-sync-extensions" type="button"></button>
+        </div>
+        <div class="setting-sub" style="padding-top:8px;border-top:1px solid var(--border);line-height:1.5">
+          <strong>Datenschutz-Garantie:</strong> Lokale Passwörter (<code>passwords.json</code>), Gemini API-Keys und gerätespezifische Download-Ordner werden <strong>niemals</strong> in die Cloud hochgeladen. Beim Abmelden bleiben alle lokalen Daten vollständig erhalten.
+        </div>
+      </div>
+
+      <div class="card">
+        <details>
+          <summary style="cursor:pointer;font-size:12.5px;font-weight:600;color:var(--text-muted)">Erweiterte Clerk OAuth 2.0 / PKCE Konfiguration</summary>
+          <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
+            <div class="setting-row" style="border-top:none;padding-top:0">
+              <div>
+                <div class="setting-label">Account-Portal URL</div>
+                <div class="setting-sub">Standard: https://accounts.ducklingos.me</div>
+              </div>
+              <input class="text-input" id="inp-acc-endpoint" placeholder="https://accounts.ducklingos.me">
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">Clerk Frontend API</div>
+                <div class="setting-sub">Standard: https://clerk.ducklingos.me</div>
+              </div>
+              <input class="text-input" id="inp-acc-clerk-api" placeholder="https://clerk.ducklingos.me">
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">Optionaler OAuth 2.0 Client-ID (PKCE S256)</div>
+                <div class="setting-sub">Nur nötig für eigenen Clerk OAuth-Client mit registrierter Redirect-URI</div>
+              </div>
+              <input class="text-input" id="inp-acc-client-id" placeholder="(Optional) Clerk OAuth Client-ID">
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">OAuth Redirect-URI</div>
+                <div class="setting-sub">Standard: http://127.0.0.1:43821/auth/clerk/callback</div>
+              </div>
+              <input class="text-input" id="inp-acc-redirect" placeholder="http://127.0.0.1:43821/auth/clerk/callback">
+            </div>
+            <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
+              <button class="btn" id="btn-acc-save-cfg" type="button">Konfiguration speichern</button>
+              <button class="btn primary" id="btn-acc-pkce-login" type="button">OAuth 2.0 PKCE Login starten</button>
+            </div>
+          </div>
+        </details>
+      </div>
+    </section>
+
     <!-- Allgemein -->
     <section class="panel active" id="panel-general">
       <div class="panel-header">
@@ -613,7 +748,7 @@ html, body {
 
       <div class="card">
         <div class="card-title">+ Neuen Fav-Tab hinzufügen</div>
-        <div style="display:grid;grid-template-columns:1fr 1.6fr auto;gap:10px;align-items:center">
+        <div class="favtab-add-grid" style="display:grid;grid-template-columns:1fr 1.6fr auto;gap:10px;align-items:center">
           <input class="text-input" id="fav-new-title" placeholder="Name (z. B. Netflix oder GitHub)">
           <input class="text-input" id="fav-new-url" placeholder="Adresse (z. B. https://www.netflix.com)">
           <button class="btn primary" id="btn-add-favtab" type="button">Hinzufügen</button>
@@ -878,7 +1013,7 @@ html, body {
             <div class="setting-label">Version &amp; Architektur</div>
             <div class="setting-sub">Nativer Rust Full-Stack Browser (Multi-WebView Engine &amp; Android JNI Core)</div>
           </div>
-          <span class="shortcut-tag">v1.1.0 Native Rust</span>
+          <span class="shortcut-tag">v1.2.0 Native Rust</span>
         </div>
         <div class="setting-row">
           <div>
@@ -1383,12 +1518,138 @@ html, body {
     });
   }
 
+  let accountState = null;
+
+  function renderAccount() {
+    const acc = accountState || {};
+    const connected = !!acc.connected;
+    const badge = document.getElementById("badge-account-status");
+    if (badge) {
+      badge.textContent = connected ? "Aktiv" : "Lokal";
+      badge.style.color = connected ? "var(--ok)" : "";
+    }
+
+    const cardOut = document.getElementById("acc-card-signed-out");
+    const cardIn = document.getElementById("acc-card-signed-in");
+    if (cardOut) cardOut.style.display = connected ? "none" : "";
+    if (cardIn) cardIn.style.display = connected ? "" : "none";
+
+    if (connected) {
+      const avSlot = document.getElementById("acc-avatar-slot");
+      if (avSlot) {
+        if (acc.avatar_url) {
+          avSlot.innerHTML = `<img src="${String(acc.avatar_url).replace(/"/g, "&quot;")}" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover">`;
+        } else {
+          avSlot.textContent = (acc.label || "D").slice(0, 1).toUpperCase();
+        }
+      }
+      const dn = document.getElementById("acc-display-name");
+      if (dn) dn.textContent = acc.label || "Duckling Account";
+      const em = document.getElementById("acc-email");
+      if (em) em.textContent = acc.email || acc.username || "Clerk OAuth verbunden";
+      const st = document.getElementById("acc-sync-status");
+      if (st) {
+        let txt = acc.last_sync_error || acc.last_sync_status || "Synchronisiert";
+        if (!acc.last_sync_error && acc.last_sync_at) {
+          try {
+            const dt = new Date(acc.last_sync_at * 1000);
+            txt += " · " + dt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+          } catch (_) {}
+        }
+        st.textContent = txt;
+        st.style.color = acc.last_sync_error ? "var(--danger)" : "var(--ok)";
+      }
+    }
+
+    const prefs = acc.sync_prefs || {};
+    setSwitch("sw-sync-auto", prefs.auto_sync !== false);
+    setSwitch("sw-sync-settings", prefs.sync_settings !== false);
+    setSwitch("sw-sync-bookmarks", prefs.sync_bookmarks !== false);
+    setSwitch("sw-sync-collections", prefs.sync_collections !== false);
+    setSwitch("sw-sync-extensions", prefs.sync_extensions !== false);
+
+    const ep = document.getElementById("inp-acc-endpoint");
+    if (ep && document.activeElement !== ep) ep.value = acc.endpoint_url || "https://accounts.ducklingos.me";
+    const api = document.getElementById("inp-acc-clerk-api");
+    if (api && document.activeElement !== api) api.value = acc.clerk_api_url || "https://clerk.ducklingos.me";
+    const cid = document.getElementById("inp-acc-client-id");
+    if (cid && document.activeElement !== cid) cid.value = acc.client_id || "";
+    const red = document.getElementById("inp-acc-redirect");
+    if (red && document.activeElement !== red) red.value = acc.redirect_uri || "http://127.0.0.1:43821/auth/clerk/callback";
+  }
+
+  function updateSyncPref(key) {
+    const cur = (accountState && accountState.sync_prefs) ? { ...accountState.sync_prefs } : {
+      auto_sync: true,
+      sync_settings: true,
+      sync_bookmarks: true,
+      sync_collections: true,
+      sync_extensions: true
+    };
+    cur[key] = !cur[key];
+    if (!accountState) accountState = {};
+    accountState.sync_prefs = cur;
+    renderAccount();
+    send("duckling_account_update_prefs", { sync_prefs: cur });
+    showToast("Sync-Option aktualisiert");
+  }
+
+  document.getElementById("btn-acc-login").onclick = () => {
+    send("duckling_account_login", { mode: "portal" });
+    showToast("Duckling Account Anmeldung geöffnet");
+  };
+  document.getElementById("btn-acc-signup").onclick = () => {
+    send("duckling_account_login", { mode: "signup" });
+    showToast("Duckling Account Registrierung geöffnet");
+  };
+  document.getElementById("btn-acc-sync-now").onclick = () => {
+    send("duckling_account_sync_now", { direction: "push" });
+    showToast("Synchronisiere mit Duckling Cloud…");
+  };
+  document.getElementById("btn-acc-pull").onclick = () => {
+    send("duckling_account_sync_now", { direction: "pull" });
+    showToast("Lade Einstellungen aus der Cloud…");
+  };
+  document.getElementById("btn-acc-portal").onclick = () => {
+    send("duckling_account_open_portal");
+  };
+  document.getElementById("btn-acc-logout").onclick = () => {
+    send("duckling_account_logout");
+    showToast("Abgemeldet (lokale Daten behalten)");
+  };
+  document.getElementById("sw-sync-auto").onclick = () => updateSyncPref("auto_sync");
+  document.getElementById("sw-sync-settings").onclick = () => updateSyncPref("sync_settings");
+  document.getElementById("sw-sync-bookmarks").onclick = () => updateSyncPref("sync_bookmarks");
+  document.getElementById("sw-sync-collections").onclick = () => updateSyncPref("sync_collections");
+  document.getElementById("sw-sync-extensions").onclick = () => updateSyncPref("sync_extensions");
+
+  document.getElementById("btn-acc-save-cfg").onclick = () => {
+    send("duckling_account_configure", {
+      endpoint_url: document.getElementById("inp-acc-endpoint").value.trim(),
+      clerk_api_url: document.getElementById("inp-acc-clerk-api").value.trim(),
+      client_id: document.getElementById("inp-acc-client-id").value.trim(),
+      redirect_uri: document.getElementById("inp-acc-redirect").value.trim()
+    });
+    showToast("Clerk OAuth Konfiguration gespeichert");
+  };
+  document.getElementById("btn-acc-pkce-login").onclick = () => {
+    send("duckling_account_configure", {
+      endpoint_url: document.getElementById("inp-acc-endpoint").value.trim(),
+      clerk_api_url: document.getElementById("inp-acc-clerk-api").value.trim(),
+      client_id: document.getElementById("inp-acc-client-id").value.trim(),
+      redirect_uri: document.getElementById("inp-acc-redirect").value.trim()
+    });
+    send("duckling_account_login", { mode: "oauth_pkce" });
+    showToast("OAuth 2.0 PKCE Login gestartet");
+  };
+
   window.__ducklingPage = {
     init(data) {
       settings = data.settings || {};
       engines = data.engines || [];
       passwords = data.passwords || [];
       bookmarks = data.bookmarks || [];
+      accountState = data.account || null;
       if (data.detected_browsers) detectedBrowsers = data.detected_browsers;
       window.__ducklingApplyTheme(settings, data.is_incognito);
 
@@ -1439,6 +1700,7 @@ html, body {
         document.getElementById("import-status").textContent = data.import_message;
       }
 
+      renderAccount();
       renderEngines();
       renderThemes();
       renderFavTabs();

@@ -456,6 +456,25 @@ html, body {
 .host-tag { font-size: 11px; font-family: var(--font-mono); padding: 2px 7px; border-radius: 5px; background: var(--bg-input); border: 1px solid var(--border); color: var(--text-muted); }
 .color-swatch { width: 22px; height: 22px; border-radius: 50%; border: 2px solid transparent; }
 .color-swatch.active { border-color: #ffffff; }
+.account-btn { position: relative; }
+.account-btn.connected { border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent); }
+.account-avatar { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; display: block; }
+.account-dot { position: absolute; right: 3px; bottom: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); border: 1.5px solid var(--bg-chrome); }
+.omnibox-clear {
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 50%;
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 13px;
+  line-height: 1;
+}
+.omnibox-clear.visible { display: inline-flex; }
 </style>
 <style id="duckling-user-chrome"></style>
 </head>
@@ -482,24 +501,28 @@ html, body {
     </div>
 
     <div class="omnibox" id="omnibox-box">
-      <button class="security-pill" id="btn-security"></button>
-      <div class="omnibox-input-wrap">
-        <input id="omnibox-input" type="text" autocomplete="off" spellcheck="false"
+      <button class="security-pill" id="btn-security" type="button"></button>
+      <form class="omnibox-input-wrap" id="omnibox-form" action="javascript:void(0)">
+        <input id="omnibox-input" type="search" inputmode="url" enterkeyhint="go" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
                placeholder="Suchen oder URL (@ddg, @gh, @yt)...">
-      </div>
-      <button class="shield-btn" id="btn-shield">
+      </form>
+      <button class="omnibox-clear" id="btn-omnibox-clear" type="button" title="Eingabe leeren">×</button>
+      <button class="shield-btn" id="btn-shield" type="button">
         <span id="shield-icon"></span>
         <span id="shield-count">0</span>
       </button>
-      <button class="star-btn" id="btn-bookmark-star"></button>
+      <button class="star-btn" id="btn-bookmark-star" type="button"></button>
     </div>
 
     <div class="nav-group">
       <button class="icon-btn" id="btn-ai-sidebar" title="Side-KI (Gemini)"></button>
+      <button class="icon-btn account-btn" id="btn-account" title="Duckling Account &amp; Cloud-Sync"></button>
       <button class="icon-btn hidden" id="btn-downloads" title="Downloads">
         <span id="dl-icon"></span>
         <span class="dl-badge" id="dl-badge"></span>
       </button>
+      <button class="icon-btn hidden" id="btn-history" title="Chronik"></button>
+      <button class="icon-btn hidden" id="btn-settings" title="Einstellungen"></button>
       <button class="icon-btn" id="btn-menu" title="Browser-Menü &amp; Tools"></button>
     </div>
   </div>
@@ -527,8 +550,11 @@ html, body {
     starFilled: '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
     ai: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4z"/></svg>',
     download: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
+    history: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>',
+    settings: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
     menu: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>',
-    search: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>'
+    search: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
+    user: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>'
   };
 
   document.getElementById("btn-new-incognito").innerHTML = SVG.incognito;
@@ -537,7 +563,10 @@ html, body {
   document.getElementById("btn-reload").innerHTML = SVG.reload;
   document.getElementById("shield-icon").innerHTML = SVG.shield;
   document.getElementById("btn-ai-sidebar").innerHTML = SVG.ai;
+  document.getElementById("btn-account").innerHTML = SVG.user;
   document.getElementById("dl-icon").innerHTML = SVG.download;
+  document.getElementById("btn-history").innerHTML = SVG.history;
+  document.getElementById("btn-settings").innerHTML = SVG.settings;
   document.getElementById("btn-menu").innerHTML = SVG.menu;
 
   const GROUP_COLORS = ["#00d2ff", "#10b981", "#f59e0b", "#f43f5e", "#a78bfa", "#38bdf8"];
@@ -552,7 +581,8 @@ html, body {
     engines: [],
     active_downloads: 0,
     right_panel: "none",
-    pending_password: null
+    pending_password: null,
+    account: null
   };
   let activeDrawer = null;
   let drawerCtx = {};
@@ -632,7 +662,32 @@ html, body {
         pill.className = "group-pill";
         pill.style.setProperty("--group-color", group.color);
         pill.innerHTML = `<span class="group-dot"></span><span>${escHtml(group.name)}</span><span class="group-count">${members.length}</span>`;
-        pill.onclick = (e) => { e.stopPropagation(); send("toggle_group", { group_id: group.id }); };
+        let gPressTimer = null;
+        let gLongPressed = false;
+        let gStartX = 0, gStartY = 0;
+        pill.addEventListener("touchstart", (ev) => {
+          gLongPressed = false;
+          const t0 = ev.touches && ev.touches[0];
+          if (t0) { gStartX = t0.clientX; gStartY = t0.clientY; }
+          gPressTimer = setTimeout(() => {
+            gLongPressed = true;
+            openDrawer("group_edit", { group_id: group.id });
+          }, 460);
+        }, { passive: true });
+        pill.addEventListener("touchmove", (ev) => {
+          const t0 = ev.touches && ev.touches[0];
+          if (gPressTimer && t0 && (Math.abs(t0.clientX - gStartX) > 10 || Math.abs(t0.clientY - gStartY) > 10)) {
+            clearTimeout(gPressTimer);
+            gPressTimer = null;
+          }
+        }, { passive: true });
+        pill.addEventListener("touchend", () => { if (gPressTimer) { clearTimeout(gPressTimer); gPressTimer = null; } });
+        pill.addEventListener("touchcancel", () => { if (gPressTimer) { clearTimeout(gPressTimer); gPressTimer = null; } });
+        pill.onclick = (e) => {
+          e.stopPropagation();
+          if (gLongPressed) { gLongPressed = false; return; }
+          send("toggle_group", { group_id: group.id });
+        };
         pill.oncontextmenu = (e) => { e.preventDefault(); openDrawer("group_edit", { group_id: group.id }); };
         tabsScroll.appendChild(pill);
       }
@@ -663,13 +718,32 @@ html, body {
       el.appendChild(closeBtn);
 
       let pressTimer = null;
-      el.addEventListener("touchstart", () => {
-        pressTimer = setTimeout(() => { openDrawer("tab_menu", { tab_id: tab.id }); }, 460);
+      let longPressTriggered = false;
+      let startX = 0, startY = 0;
+      el.addEventListener("touchstart", (ev) => {
+        longPressTriggered = false;
+        const t0 = ev.touches && ev.touches[0];
+        if (t0) { startX = t0.clientX; startY = t0.clientY; }
+        pressTimer = setTimeout(() => {
+          longPressTriggered = true;
+          openDrawer("tab_menu", { tab_id: tab.id });
+        }, 460);
       }, { passive: true });
-      el.addEventListener("touchend", () => { if (pressTimer) clearTimeout(pressTimer); });
-      el.addEventListener("touchmove", () => { if (pressTimer) clearTimeout(pressTimer); });
-      el.oncontextmenu = (e) => { e.preventDefault(); openDrawer("tab_menu", { tab_id: tab.id }); };
-      el.onclick = () => { closeDrawer(); send("switch_tab", { id: tab.id }); };
+      el.addEventListener("touchmove", (ev) => {
+        const t0 = ev.touches && ev.touches[0];
+        if (pressTimer && t0 && (Math.abs(t0.clientX - startX) > 10 || Math.abs(t0.clientY - startY) > 10)) {
+          clearTimeout(pressTimer);
+          pressTimer = null;
+        }
+      }, { passive: true });
+      el.addEventListener("touchend", () => { if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; } });
+      el.addEventListener("touchcancel", () => { if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; } });
+      el.oncontextmenu = (e) => { e.preventDefault(); longPressTriggered = true; openDrawer("tab_menu", { tab_id: tab.id }); };
+      el.onclick = () => {
+        if (longPressTriggered) { longPressTriggered = false; return; }
+        closeDrawer();
+        send("switch_tab", { id: tab.id });
+      };
 
       tabsScroll.appendChild(el);
     });
@@ -699,6 +773,10 @@ html, body {
     if (tab && !omniboxFocused) {
       input.value = tab.url === "duckling://newtab" ? "" : tab.url;
     }
+    const clearBtn = document.getElementById("btn-omnibox-clear");
+    if (clearBtn) {
+      clearBtn.classList.toggle("visible", omniboxFocused && input.value.length > 0);
+    }
 
     reloadBtn.innerHTML = (tab && tab.is_loading) ? SVG.stop : SVG.reload;
 
@@ -727,8 +805,10 @@ html, body {
     starBtn.className = "star-btn" + (isBm ? " bookmarked" : "");
     starBtn.innerHTML = isBm ? SVG.starFilled : SVG.star;
 
-    const showDl = !!state.settings.show_browser_shortcut_buttons || state.active_downloads > 0;
-    document.getElementById("btn-downloads").classList.toggle("hidden", !showDl);
+    const showShortcuts = !!state.settings.show_browser_shortcut_buttons;
+    document.getElementById("btn-downloads").classList.toggle("hidden", !showShortcuts && state.active_downloads === 0);
+    document.getElementById("btn-history").classList.toggle("hidden", !showShortcuts);
+    document.getElementById("btn-settings").classList.toggle("hidden", !showShortcuts);
     const dlBadge = document.getElementById("dl-badge");
     if (state.active_downloads > 0) {
       dlBadge.textContent = String(state.active_downloads);
@@ -739,6 +819,21 @@ html, body {
 
     document.getElementById("btn-ai-sidebar").classList.toggle("active", state.right_panel === "ai");
     document.getElementById("btn-menu").classList.toggle("active", state.right_panel === "menu");
+
+    const accBtn = document.getElementById("btn-account");
+    const acc = state.account || {};
+    accBtn.classList.toggle("connected", !!acc.connected);
+    accBtn.classList.toggle("active", activeDrawer === "account");
+    if (acc.connected && acc.avatar_url) {
+      accBtn.innerHTML = `<img class="account-avatar" src="${escHtml(acc.avatar_url)}" alt="" referrerpolicy="no-referrer"><span class="account-dot"></span>`;
+      accBtn.title = `Duckling Account: ${acc.label || acc.email || "Verbunden"}`;
+    } else if (acc.connected) {
+      accBtn.innerHTML = SVG.user + '<span class="account-dot"></span>';
+      accBtn.title = `Duckling Account: ${acc.label || acc.email || "Verbunden"}`;
+    } else {
+      accBtn.innerHTML = SVG.user;
+      accBtn.title = "Duckling Account (optional anmelden & synchronisieren)";
+    }
 
     const bmBar = document.getElementById("bookmarks-bar");
     bmBar.classList.toggle("hidden", !state.settings.show_bookmarks_bar);
@@ -798,7 +893,9 @@ html, body {
           row.appendChild(b);
         }
 
-        row.onclick = () => {
+        const selectSuggestion = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
           if (s.url.endsWith(" ")) {
             inp.value = s.url;
             inp.focus();
@@ -810,15 +907,23 @@ html, body {
             send("navigate", { input: s.url });
           }
         };
+        row.onpointerdown = selectSuggestion;
+        row.onmousedown = selectSuggestion;
         card.appendChild(row);
       });
       drawer.appendChild(card);
 
-      document.getElementById("btn-open-hist").onclick = () => {
+      const openHist = (e) => {
+        e.preventDefault();
         omniboxFocused = false;
         closeDrawer();
         send("open_internal", { url: "duckling://history" });
       };
+      const histBtn = document.getElementById("btn-open-hist");
+      if (histBtn) {
+        histBtn.onpointerdown = openHist;
+        histBtn.onmousedown = openHist;
+      }
       return;
     }
 
@@ -994,6 +1099,65 @@ html, body {
       return;
     }
 
+    if (activeDrawer === "account") {
+      const acc = state.account || {};
+      const card = document.createElement("div");
+      card.className = "drawer-card";
+      if (acc.connected) {
+        const avatarHtml = acc.avatar_url
+          ? `<img src="${escHtml(acc.avatar_url)}" referrerpolicy="no-referrer" style="width:40px;height:40px;border-radius:50%;object-fit:cover;border:1px solid var(--accent)">`
+          : `<div style="width:40px;height:40px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:700">${escHtml((acc.label || "D").slice(0, 1).toUpperCase())}</div>`;
+        card.innerHTML = `
+          <div style="padding:4px 6px;display:flex;flex-direction:column;gap:10px">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+              <div style="display:flex;align-items:center;gap:10px;min-width:0">
+                ${avatarHtml}
+                <div style="min-width:0">
+                  <div style="font-weight:700;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escHtml(acc.label || "Duckling Account")}</div>
+                  <div style="font-size:11.5px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escHtml(acc.email || acc.username || "Clerk OAuth")}</div>
+                  <div style="font-size:11px;color:${acc.last_sync_error ? "var(--danger)" : "var(--ok)"};margin-top:2px">${escHtml(acc.last_sync_error || acc.last_sync_status || "Synchronisiert")}</div>
+                </div>
+              </div>
+              <button class="btn" id="acc-close" style="height:28px;padding:0 9px">×</button>
+            </div>
+            <div class="ctx-menu-row" style="padding:0">
+              <button class="btn primary" id="acc-sync-now" style="flex:1">Jetzt syncen</button>
+              <button class="btn" id="acc-settings" style="flex:1">Sync-Einstellungen</button>
+              <button class="btn" id="acc-portal">Portal</button>
+              <button class="btn danger" id="acc-logout">Abmelden</button>
+            </div>
+          </div>`;
+        drawer.appendChild(card);
+        document.getElementById("acc-sync-now").onclick = () => send("duckling_account_sync_now", { direction: "auto" });
+        document.getElementById("acc-settings").onclick = () => { closeDrawer(); send("open_internal", { url: "duckling://settings#account" }); };
+        document.getElementById("acc-portal").onclick = () => { closeDrawer(); send("duckling_account_open_portal"); };
+        document.getElementById("acc-logout").onclick = () => { send("duckling_account_logout"); closeDrawer(); };
+        document.getElementById("acc-close").onclick = closeDrawer;
+      } else {
+        card.innerHTML = `
+          <div style="padding:4px 6px;display:flex;flex-direction:column;gap:9px">
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <strong style="display:flex;align-items:center;gap:6px">${SVG.user} Duckling Account (optional)</strong>
+              <button class="btn" id="acc-close" style="height:28px;padding:0 9px">×</button>
+            </div>
+            <div style="font-size:12px;color:var(--text-muted);line-height:1.45">
+              Synchronisiere Einstellungen, Themes, Fav-Tabs &amp; Sessions über <strong>accounts.ducklingos.me</strong> (Clerk OAuth) zwischen Windows, Linux &amp; Android. Ohne Anmeldung bleibt alles 100% lokal.
+            </div>
+            <div class="ctx-menu-row" style="padding:0">
+              <button class="btn primary" id="acc-login" style="flex:1">Anmelden</button>
+              <button class="btn" id="acc-signup" style="flex:1">Registrieren</button>
+              <button class="btn" id="acc-settings">Optionen</button>
+            </div>
+          </div>`;
+        drawer.appendChild(card);
+        document.getElementById("acc-login").onclick = () => { closeDrawer(); send("duckling_account_login", { mode: "portal" }); };
+        document.getElementById("acc-signup").onclick = () => { closeDrawer(); send("duckling_account_login", { mode: "signup" }); };
+        document.getElementById("acc-settings").onclick = () => { closeDrawer(); send("open_internal", { url: "duckling://settings#account" }); };
+        document.getElementById("acc-close").onclick = closeDrawer;
+      }
+      return;
+    }
+
     if (activeDrawer === "password" && state.pending_password) {
       const p = state.pending_password;
       const card = document.createElement("div");
@@ -1024,38 +1188,75 @@ html, body {
   };
   document.getElementById("btn-bookmark-star").onclick = () => send("toggle_bookmark");
   document.getElementById("btn-downloads").onclick = () => { closeDrawer(); send("open_internal", { url: "duckling://downloads" }); };
+  document.getElementById("btn-history").onclick = () => { closeDrawer(); send("open_internal", { url: "duckling://history" }); };
+  document.getElementById("btn-settings").onclick = () => { closeDrawer(); send("open_internal", { url: "duckling://settings" }); };
   document.getElementById("btn-shield").onclick = () => activeDrawer === "shield" ? closeDrawer() : openDrawer("shield");
   document.getElementById("btn-security").onclick = () => activeDrawer === "shield" ? closeDrawer() : openDrawer("shield");
+  document.getElementById("btn-account").onclick = () => activeDrawer === "account" ? closeDrawer() : openDrawer("account");
   document.getElementById("btn-ai-sidebar").onclick = () => { closeDrawer(); send("toggle_right_panel", { mode: "ai" }); };
   document.getElementById("btn-menu").onclick = () => { closeDrawer(); send("toggle_right_panel", { mode: "menu" }); };
 
+  const omniboxForm = document.getElementById("omnibox-form");
   const omniboxInput = document.getElementById("omnibox-input");
+  const omniboxClear = document.getElementById("btn-omnibox-clear");
+
+  function syncClearButton() {
+    if (omniboxClear) {
+      omniboxClear.classList.toggle("visible", omniboxFocused && omniboxInput.value.length > 0);
+    }
+  }
+
+  function submitOmnibox() {
+    const target = omniboxInput.value.trim();
+    omniboxFocused = false;
+    syncClearButton();
+    closeDrawer();
+    omniboxInput.blur();
+    if (target) send("navigate", { input: target });
+  }
+
+  omniboxForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    submitOmnibox();
+  });
+
+  if (omniboxClear) {
+    const clearFn = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      omniboxInput.value = "";
+      omniboxInput.focus();
+      syncClearButton();
+      send("omnibox_query", { query: "" });
+    };
+    omniboxClear.onpointerdown = clearFn;
+    omniboxClear.onmousedown = clearFn;
+  }
 
   omniboxInput.addEventListener("focus", () => {
     omniboxFocused = true;
+    syncClearButton();
     setTimeout(() => omniboxInput.select(), 20);
     send("omnibox_query", { query: omniboxInput.value });
   });
 
   omniboxInput.addEventListener("input", () => {
+    syncClearButton();
     send("omnibox_query", { query: omniboxInput.value });
   });
 
   omniboxInput.addEventListener("blur", () => {
     omniboxFocused = false;
+    syncClearButton();
     setTimeout(() => {
       if (activeDrawer === "omnibox" && document.activeElement !== omniboxInput) closeDrawer();
-    }, 180);
+    }, 220);
   });
 
   omniboxInput.addEventListener("keydown", (e) => {
     if (e.key === "Enter") {
       e.preventDefault();
-      const target = omniboxInput.value;
-      omniboxFocused = false;
-      closeDrawer();
-      omniboxInput.blur();
-      send("navigate", { input: target });
+      submitOmnibox();
     } else if (e.key === "Escape") {
       closeDrawer();
       omniboxInput.blur();

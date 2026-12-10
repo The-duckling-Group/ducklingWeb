@@ -6,7 +6,9 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.graphics.Insets;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
@@ -16,6 +18,8 @@ import android.util.DisplayMetrics;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowInsets;
 import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
 import android.webkit.JavascriptInterface;
@@ -52,6 +56,7 @@ public class MainActivity extends Activity {
 
     private FrameLayout rootLayout;
     private FrameLayout tabContainer;
+    private View drawerBackdropView;
     private WebView chromeWebView;
     private FrameLayout rightPanelOverlay;
     private WebView menuWebView;
@@ -91,10 +96,44 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+        Window win = getWindow();
+        if (win != null) {
+            int barBg = Color.parseColor("#0C121E");
+            win.setStatusBarColor(barBg);
+            win.setNavigationBarColor(barBg);
+        }
+
         WebView.setWebContentsDebuggingEnabled(true);
 
         rootLayout = new FrameLayout(this);
         rootLayout.setBackgroundColor(Color.parseColor("#0C121E"));
+
+        // Handle Android 15 (targetSdk 35) mandatory edge-to-edge status bar, cutout, nav bar & IME insets
+        rootLayout.setOnApplyWindowInsetsListener((v, insets) -> {
+            if (fullscreenVideoContainer != null && fullscreenVideoContainer.getVisibility() == View.VISIBLE) {
+                v.setPadding(0, 0, 0, 0);
+                return insets;
+            }
+            int left;
+            int top;
+            int right;
+            int bottom;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                Insets ime = insets.getInsets(WindowInsets.Type.ime());
+                left = bars.left;
+                top = bars.top;
+                right = bars.right;
+                bottom = Math.max(bars.bottom, ime.bottom);
+            } else {
+                left = insets.getSystemWindowInsetLeft();
+                top = insets.getSystemWindowInsetTop();
+                right = insets.getSystemWindowInsetRight();
+                bottom = insets.getSystemWindowInsetBottom();
+            }
+            v.setPadding(left, top, right, bottom);
+            return insets;
+        });
 
         // 1. Tab WebViews stack (padded below base chrome height)
         tabContainer = new FrameLayout(this);
@@ -105,7 +144,23 @@ public class MainActivity extends Activity {
         tabLp.topMargin = dpToPx(calcBaseChromeDp());
         rootLayout.addView(tabContainer, tabLp);
 
-        // 2. Right Panel Overlay (Side-Menu or Side-AI)
+        // 2. Outside-tap backdrop when a top chrome drawer (Suggestions / Shield / Tab Menu / Account) is open
+        drawerBackdropView = new View(this);
+        drawerBackdropView.setVisibility(View.GONE);
+        drawerBackdropView.setBackgroundColor(Color.parseColor("#55000000"));
+        drawerBackdropView.setOnClickListener(v -> {
+            if (chromeWebView != null) {
+                chromeWebView.evaluateJavascript("window.__duckling && window.__duckling.closeDrawer();", null);
+            }
+        });
+        FrameLayout.LayoutParams drawerBgLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+        );
+        drawerBgLp.topMargin = dpToPx(calcBaseChromeDp());
+        rootLayout.addView(drawerBackdropView, drawerBgLp);
+
+        // 3. Right Panel Overlay (Side-Menu or Side-AI)
         rightPanelOverlay = new FrameLayout(this);
         rightPanelOverlay.setVisibility(View.GONE);
         rightPanelOverlay.setBackgroundColor(Color.parseColor("#99000000"));
@@ -120,7 +175,7 @@ public class MainActivity extends Activity {
         overlayLp.topMargin = dpToPx(calcBaseChromeDp());
         rootLayout.addView(rightPanelOverlay, overlayLp);
 
-        // 3. Top Chrome Bar + Expandable Omnibox / Tab Switcher Drawer
+        // 4. Top Chrome Bar + Expandable Omnibox / Tab Switcher / Account Drawer
         chromeWebView = createConfiguredWebView("chrome", 0, false, false);
         chromeWebView.setBackgroundColor(Color.TRANSPARENT);
         FrameLayout.LayoutParams chromeLp = new FrameLayout.LayoutParams(
@@ -130,7 +185,7 @@ public class MainActivity extends Activity {
         chromeLp.gravity = Gravity.TOP;
         rootLayout.addView(chromeWebView, chromeLp);
 
-        // 4. HTML5 Fullscreen Video Layer (YouTube / Netflix / Twitch)
+        // 5. HTML5 Fullscreen Video Layer (YouTube / Netflix / Twitch)
         fullscreenVideoContainer = new FrameLayout(this);
         fullscreenVideoContainer.setBackgroundColor(Color.BLACK);
         fullscreenVideoContainer.setVisibility(View.GONE);
@@ -140,6 +195,7 @@ public class MainActivity extends Activity {
         ));
 
         setContentView(rootLayout);
+        rootLayout.requestApplyInsets();
 
         File dataDir = new File(getFilesDir(), "ducklingweb");
         File dlDir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
@@ -203,6 +259,16 @@ public class MainActivity extends Activity {
         if (chromeLp.height != totalChromePx) {
             chromeLp.height = totalChromePx;
             chromeWebView.setLayoutParams(chromeLp);
+        }
+
+        if (drawerBackdropView != null) {
+            boolean showBackdrop = drawerHeightDp > 1.0;
+            FrameLayout.LayoutParams bgLp = (FrameLayout.LayoutParams) drawerBackdropView.getLayoutParams();
+            if (bgLp.topMargin != totalChromePx) {
+                bgLp.topMargin = totalChromePx;
+                drawerBackdropView.setLayoutParams(bgLp);
+            }
+            drawerBackdropView.setVisibility(showBackdrop ? View.VISIBLE : View.GONE);
         }
     }
 
@@ -666,9 +732,36 @@ public class MainActivity extends Activity {
             }
             case "open_external_file": {
                 String path = cmd.optString("path", "");
+                boolean reveal = cmd.optBoolean("reveal", false);
                 if (!path.isEmpty()) {
                     File f = new File(path);
-                    Toast.makeText(this, "Gespeichert unter: " + f.getAbsolutePath(), Toast.LENGTH_LONG).show();
+                    if (!f.exists() || !f.isFile()) {
+                        Toast.makeText(this, "Datei nicht gefunden: " + f.getName(), Toast.LENGTH_SHORT).show();
+                        break;
+                    }
+                    try {
+                        Uri contentUri = DownloadFileProvider.uriForFile(f);
+                        String mime = DownloadFileProvider.guessMimeType(f);
+                        if (reveal) {
+                            Intent shareIntent = new Intent(Intent.ACTION_SEND);
+                            shareIntent.setType(mime);
+                            shareIntent.putExtra(Intent.EXTRA_STREAM, contentUri);
+                            shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            startActivity(Intent.createChooser(shareIntent, "Datei teilen / speichern: " + f.getName()));
+                        } else {
+                            Intent viewIntent = new Intent(Intent.ACTION_VIEW);
+                            viewIntent.setDataAndType(contentUri, mime);
+                            viewIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                            startActivity(Intent.createChooser(viewIntent, "Öffnen mit"));
+                        }
+                    } catch (Throwable ex) {
+                        try {
+                            Intent dlIntent = new Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS);
+                            startActivity(dlIntent);
+                        } catch (Throwable ignored) {
+                            Toast.makeText(this, "Gespeichert unter: " + f.getAbsolutePath(), Toast.LENGTH_LONG).show();
+                        }
+                    }
                 }
                 break;
             }
@@ -681,6 +774,26 @@ public class MainActivity extends Activity {
                     sendIntent.putExtra(Intent.EXTRA_SUBJECT, title);
                     sendIntent.putExtra(Intent.EXTRA_TEXT, url);
                     startActivity(Intent.createChooser(sendIntent, "Link teilen"));
+                }
+                break;
+            }
+            case "harvest_clerk_cookies": {
+                boolean isInitialLink = cmd.optBoolean("is_initial_link", false);
+                long sourceTabId = cmd.optLong("source_tab_id", 0);
+                try {
+                    CookieManager cm = CookieManager.getInstance();
+                    cm.flush();
+                    String ck = cm.getCookie("https://clerk.ducklingos.me/");
+                    if (ck == null || ck.isEmpty()) {
+                        ck = cm.getCookie("https://accounts.ducklingos.me/");
+                    }
+                    String nextCmds = NativeBridge.nativeOnClerkCookies(
+                            sourceTabId,
+                            ck != null ? ck : "",
+                            isInitialLink
+                    );
+                    dispatchCommands(nextCmds);
+                } catch (Throwable ignored) {
                 }
                 break;
             }

@@ -176,6 +176,19 @@ jobs:
 
           ---
 
+          ## Neu in ${TAG_NAME}
+          - **Optionales Duckling Account System & Cloud-Sync (Clerk OAuth — \`https://accounts.ducklingos.me\`):**
+            - Freiwillige Anmeldung über Clerk OAuth in allen Versionen (**Windows**, **Arch Linux / DucklingOS** & **Android**) — direkt über das Account-Symbol in der Browser-Leiste, das Seitenmenü oder \`duckling://settings#account\`.
+            - Plattformübergreifende Synchronisation von Browser-Einstellungen, Themes, eigenen Farben, \`userChrome.css\`, Fav-Tabs/Lesezeichen, gespeicherten Tab-Sessions und eigenen Erweiterungen.
+            - **100 % optional & datenschutzfreundlich:** Ohne Login bleibt alles zu 100 % offline & lokal. Lokale Passwörter, Download-Ordner und Gemini API-Keys verlassen niemals das Gerät, und beim Abmelden bleiben alle lokalen Daten erhalten.
+          - **Android UI- & Button-Fixes:**
+            - **Android 15 Edge-to-Edge Fix:** Korrekte \`WindowInsets\`-Unterstützung für Statusleiste, Kamera-Cutout, Navigationsleiste und Bildschirmtastatur — keine überlappende Tab-Leiste mehr.
+            - **Tab- & Gruppen-Long-Press behoben:** Langes Drücken auf Tabs und Gruppen öffnet das Kontextmenü jetzt zuverlässig, ohne beim Loslassen sofort wieder zu schließen.
+            - **Omnibox & Vorschläge verbessert:** \`Go/Enter\`-Taste der Android-Tastatur funktioniert direkt, neuer \`×\`-Leeren-Button, Tipp-Fixes bei Vorschlägen und Schließen offener Menüs per Tipp außerhalb.
+            - **Fehlende & kaputte Buttons gefixt:** Chronik- & Einstellungs-Shortcuts in der Leiste, Mobile-Schnellleiste im Seitenmenü (Vorwärts, Neu laden, Desktop-Ansicht, Teilen), echte Datei-Öffnen-/Teilen-Funktion im Download-Manager via \`DownloadFileProvider\`, mobile DevTools-Konsole (\`Entwicklertools\`) sowie horizontale Kategorie-Leiste & responsive Layouts in den Einstellungen und auf der Startseite.
+
+          ---
+
           ## Enthaltene Features (Android & Desktop)
           - **Nativer Rust-Browser-Kern:** Schnelle Multi-Tab-Engine ohne Electron-Overhead.
           - **Touch-optimierte Mobile Chrome & Desktop-Modus auf Android:** Farbige Tab-Gruppen, Anpinnen, Audio-Mute pro Tab, Privater Modus, Tab-Wiederherstellung, RAM-Tab-Sleep, Desktop-/Mobil-Umschalter pro Tab, Vollbild-Video & Widevine/EME-DRM sowie Registrierung als Android-Standardbrowser.
@@ -183,7 +196,7 @@ jobs:
           - **Integrierte Side-KI:** \`Gemini Direct API\`, \`Gemini Web\`, \`Duck.ai\`, \`ChatGPT\`, \`Claude\` & \`Perplexity\` inkl. 1-Klick-Seitenkontext-Analyse.
           - **Duckling Shield & HTTPS-First:** Integrierter Tracker- & Werbeblocker, Smart-Redirect-Unwrapper & automatisches HTTPS-Upgrade.
           - **13 Themes + Eigene Farben + Live \`userChrome.css\`:** Inkl. anpassbarer Startseite mit Wasser-Ripple-Effekt & eigenem Hintergrundbild.
-          - **100 % Lokale Datenhaltung:** Passwörter, Fav-Tabs, Fav-Sessions, Chronik, Lesezeichen-Import und Download-Manager (mit Pause/Fortsetzen) bleiben vollständig offline auf dem Gerät.
+          - **Lokale Datenhaltung & Optionaler Cloud-Sync:** Passwörter, Chronik und Downloads bleiben lokal; Einstellungen, Themes, Fav-Tabs, Sessions und eigene Erweiterungen lassen sich optional über den Duckling Account synchronisieren.
 
           ---
 
@@ -195,10 +208,10 @@ jobs:
 
           if gh release view "${TAG_NAME}" -R "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
             gh release upload "${TAG_NAME}" release-assets/* --clobber -R "${GITHUB_REPOSITORY}"
-            gh release edit "${TAG_NAME}" -R "${GITHUB_REPOSITORY}" --title "ducklingWeb ${TAG_NAME} — Android APK & Windows Release" --notes-file release-notes.md
+            gh release edit "${TAG_NAME}" -R "${GITHUB_REPOSITORY}" --title "ducklingWeb ${TAG_NAME} — Duckling Account Sync, Android APK & Windows Release" --notes-file release-notes.md
           else
             gh release create "${TAG_NAME}" release-assets/* \
               -R "${GITHUB_REPOSITORY}" \
-              --title "ducklingWeb ${TAG_NAME} — Android APK & Windows Release" \
+              --title "ducklingWeb ${TAG_NAME} — Duckling Account Sync, Android APK & Windows Release" \
               --notes-file release-notes.md
           fi

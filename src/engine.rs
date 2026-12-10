@@ -501,6 +501,14 @@ impl WebEngine {
                 {
                     return true;
                 }
+                if crate::account::is_dead_post_login_redirect(&url) {
+                    let cb = crate::ui::loadable_engine_url("duckling://account/callback");
+                    let _ = proxy_nav.send_event(BrowserEvent::HttpsUpgraded {
+                        tab_id,
+                        to_url: cb,
+                    });
+                    return false;
+                }
                 let guard = privacy_nav.read().unwrap_or_else(|e| e.into_inner());
                 if let Some(host) = guard.match_tracker(&url) {
                     let _ = proxy_nav.send_event(BrowserEvent::TrackerBlocked { tab_id, host });

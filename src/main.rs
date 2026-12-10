@@ -63,6 +63,7 @@ struct ChromeStatePayload<'a> {
     engines: &'static [omnibox::SearchEngineInfo],
     active_downloads: usize,
     pending_password: Option<&'a PendingPasswordPrompt>,
+    account: Value,
 }
 
 struct BrowserApp {
@@ -183,6 +184,9 @@ impl BrowserApp {
             tab.url = start_url;
         }
         app.sync_layout();
+        if app.account.state.connected && app.account.state.sync_prefs.auto_sync {
+            app.trigger_account_pull(false, None);
+        }
         Ok(app)
     }
 
@@ -278,6 +282,7 @@ impl BrowserApp {
             engines: SEARCH_ENGINES,
             active_downloads,
             pending_password: self.pending_password.as_ref(),
+            account: self.account.status_snapshot(),
         };
         if let Ok(json) = serde_json::to_string(&payload) {
             let js = format!("window.__duckling && window.__duckling.syncState({json});");
@@ -296,6 +301,7 @@ impl BrowserApp {
             "settings": self.store.settings,
             "is_incognito": is_incog,
             "zoom": zoom,
+            "account": self.account.status_snapshot(),
         });
         let Ok(json) = serde_json::to_string(&payload) else {
             return;
@@ -417,6 +423,7 @@ impl BrowserApp {
                 "bookmarks": self.store.bookmarks,
                 "collections": self.store.collections,
                 "engines": SEARCH_ENGINES,
+                "account": self.account.status_snapshot(),
                 "is_incognito": tab.is_incognito,
             }),
             "duckling://settings" => {
@@ -430,6 +437,7 @@ impl BrowserApp {
                     "detected_browsers": importer::detect_browsers(),
                     "tab_stats": { "awake": awake, "sleeping": sleeping },
                     "import_message": self.last_import_msg,
+                    "account": self.account.status_snapshot(),
                     "is_incognito": tab.is_incognito,
                 })
             }
@@ -602,6 +610,7 @@ impl BrowserApp {
                             }
                         }
                     } else {
+                        let is_incog = tab.is_incognito;
                         if let Some(wv) = &tab.webview {
                             if is_muted {
                                 let _ = wv.evaluate_script(
@@ -612,8 +621,21 @@ impl BrowserApp {
                             if !ext_script.is_empty() {
                                 let _ = wv.evaluate_script(&ext_script);
                             }
+                            if !is_incog && account::is_duckling_auth_host(&canon) {
+                                let bundle = account::build_local_sync_bundle(
+                                    &self.store,
+                                    &self.extensions,
+                                    &self.account.state.sync_prefs,
+                                );
+                                let bridge_js = account::build_portal_bridge_script(
+                                    self.account.pending_portal_auth,
+                                    self.account.state.connected,
+                                    Some(&bundle),
+                                );
+                                let _ = wv.evaluate_script(&bridge_js);
+                            }
                         }
-                        if !tab.is_incognito {
+                        if !is_incog {
                             record_history_args =
                                 Some((canon.clone(), tab.title.clone(), tab.favicon.clone()));
                         }
@@ -623,8 +645,18 @@ impl BrowserApp {
                 if let Some((h_url, h_title, h_icon)) = record_history_args {
                     self.store.add_history(&h_url, &h_title, Some(&h_icon));
                 }
-                if !started && canon.starts_with("duckling://") {
-                    self.push_page_data(tab_id);
+                if !started {
+                    if canon.starts_with("duckling://account/callback")
+                        || canon.starts_with("duckling://auth/clerk/callback")
+                    {
+                        self.handle_account_callback_url(tab_id, &url);
+                    } else if account::is_duckling_auth_host(&canon)
+                        && self.account.pending_portal_auth
+                    {
+                        self.trigger_account_pull(true, Some(tab_id));
+                    } else if canon.starts_with("duckling://") {
+                        self.push_page_data(tab_id);
+                    }
                 }
                 self.sync_chrome();
             }
@@ -861,6 +893,177 @@ impl BrowserApp {
                     }
                 }
             }
+            BrowserEvent::AccountSessionFetched {
+                ok,
+                is_initial_link,
+                source_tab_id,
+                client_cookie,
+                session,
+                error,
+            } => {
+                if ok {
+                    if let Some(fetched) = session {
+                        let was_connected = self.account.state.connected;
+                        self.account
+                            .apply_fetched_session(&fetched, Some(&client_cookie));
+
+                        if let Some(bundle) = &fetched.cloud_bundle {
+                            if is_initial_link
+                                || bundle.updated_at > self.account.state.last_synced_bundle_at
+                            {
+                                let summary = account::apply_cloud_sync_bundle(
+                                    bundle,
+                                    &mut self.store,
+                                    &mut self.extensions,
+                                    &self.account.state.sync_prefs,
+                                    is_initial_link,
+                                );
+                                self.account.state.last_synced_bundle_at = bundle.updated_at;
+                                self.account.state.last_sync_at = Some(unix_now());
+                                self.account.state.last_sync_status = summary;
+                                self.account.save();
+                                self.apply_settings_side_effects_no_push();
+                                if is_initial_link {
+                                    self.trigger_account_push();
+                                }
+                            } else {
+                                self.account.state.last_sync_at = Some(unix_now());
+                                self.account.state.last_sync_status =
+                                    "Cloud-Stand ist aktuell".into();
+                                self.account.save();
+                            }
+                        } else {
+                            self.account.state.last_sync_status =
+                                "Verbunden – erstelle initiales Cloud-Backup…".into();
+                            self.account.save();
+                            self.trigger_account_push();
+                        }
+
+                        if is_initial_link || !was_connected {
+                            if let Some(tid) = source_tab_id {
+                                let should_redirect = self
+                                    .tabs
+                                    .tab(tid)
+                                    .map(|t| {
+                                        account::is_duckling_auth_host(&t.url)
+                                            || t.url.starts_with("duckling://account/callback")
+                                            || t.url.starts_with("duckling://auth/clerk/callback")
+                                    })
+                                    .unwrap_or(false);
+                                if should_redirect {
+                                    self.navigate_tab(tid, "duckling://settings#account");
+                                }
+                            }
+                        }
+                    }
+                } else if is_initial_link
+                    && self.account.pending_portal_auth
+                    && !self.account.state.connected
+                {
+                    self.account.state.last_sync_status =
+                        "Warte auf Anmeldung im Duckling Account Portal…".into();
+                    self.account.state.last_sync_error = None;
+                    self.account.save();
+                } else {
+                    self.account.state.last_sync_error = error.clone();
+                    if let Some(e) = error {
+                        self.account.state.last_sync_status = format!("Sync-Hinweis: {e}");
+                    }
+                    self.account.save();
+                }
+                self.sync_chrome();
+                self.refresh_open_internal_pages(None);
+            }
+            BrowserEvent::AccountPushFinished {
+                ok,
+                updated_at,
+                rotated_cookie,
+                error,
+            } => {
+                if ok {
+                    if let Some(rot) = rotated_cookie.filter(|s| !s.is_empty()) {
+                        self.account.state.clerk_client_cookie = Some(rot);
+                    }
+                    self.account.state.last_synced_bundle_at = updated_at;
+                    self.account.state.last_sync_at = Some(unix_now());
+                    self.account.state.last_sync_status =
+                        "Mit Duckling Cloud synchronisiert".into();
+                    self.account.state.last_sync_error = None;
+                    self.account.save();
+                } else {
+                    self.account.state.last_sync_error = error.clone();
+                    if let Some(e) = error {
+                        self.account.state.last_sync_status = format!("Sync-Fehler: {e}");
+                    }
+                    self.account.save();
+                }
+                self.sync_chrome();
+                self.refresh_open_internal_pages(Some("duckling://settings"));
+                self.refresh_open_internal_pages(Some("duckling://newtab"));
+            }
+            BrowserEvent::AccountOAuthCodeReceived { code, state } => {
+                let state_ok = self
+                    .account
+                    .pending_pkce_state
+                    .as_deref()
+                    .map(|expected| expected == state)
+                    .unwrap_or(true);
+                if !state_ok {
+                    self.account.state.last_sync_error =
+                        Some("Ungültiger OAuth-State beim Callback.".into());
+                    self.account.save();
+                    self.sync_chrome();
+                    self.refresh_open_internal_pages(Some("duckling://settings"));
+                    return;
+                }
+                let Some(verifier) = self.account.pending_pkce_verifier.take() else {
+                    return;
+                };
+                self.account.pending_pkce_state = None;
+                let clerk_api = self.account.clerk_api_base();
+                let client_id = self.account.state.client_id.clone();
+                let redirect_uri = self.account.state.redirect_uri.clone();
+                let harvested_cookie = self.extract_clerk_cookie_from_any_tab().unwrap_or_default();
+                let proxy = self.proxy.clone();
+
+                std::thread::spawn(move || {
+                    match account::exchange_oauth_pkce_code(
+                        &clerk_api,
+                        &client_id,
+                        &redirect_uri,
+                        &code,
+                        &verifier,
+                    ) {
+                        Ok((mut sess, _access, _refresh)) => {
+                            if !harvested_cookie.is_empty() {
+                                if let Ok(full_sess) =
+                                    account::fetch_clerk_client_session(&clerk_api, &harvested_cookie)
+                                {
+                                    sess = full_sess;
+                                }
+                            }
+                            let _ = proxy.send_event(BrowserEvent::AccountSessionFetched {
+                                ok: true,
+                                is_initial_link: true,
+                                source_tab_id: None,
+                                client_cookie: harvested_cookie,
+                                session: Some(sess),
+                                error: None,
+                            });
+                        }
+                        Err(err) => {
+                            let _ = proxy.send_event(BrowserEvent::AccountSessionFetched {
+                                ok: false,
+                                is_initial_link: false,
+                                source_tab_id: None,
+                                client_cookie: String::new(),
+                                session: None,
+                                error: Some(err),
+                            });
+                        }
+                    }
+                });
+            }
             BrowserEvent::SleepCheckTick => {
                 let mins = self.store.settings.performance.tab_sleep_minutes as u64;
                 if mins > 0 {
@@ -973,6 +1176,49 @@ impl BrowserApp {
                 }
                 return;
             }
+            "duckling_account_portal_linked" => {
+                if let IpcSource::Tab(tid) = source {
+                    let allowed = self
+                        .tabs
+                        .tab(tid)
+                        .map(|t| !t.is_incognito && account::is_duckling_auth_host(&t.url))
+                        .unwrap_or(false);
+                    if allowed {
+                        if let Some(ck) = self
+                            .extract_clerk_cookie_from_tab(tid)
+                            .or_else(|| self.extract_clerk_cookie_from_any_tab())
+                        {
+                            self.account.state.clerk_client_cookie = Some(ck);
+                        }
+                        if let Some(bundle) = self.account.apply_portal_js_payload(&val) {
+                            let summary = account::apply_cloud_sync_bundle(
+                                &bundle,
+                                &mut self.store,
+                                &mut self.extensions,
+                                &self.account.state.sync_prefs,
+                                true,
+                            );
+                            self.account.state.last_synced_bundle_at = bundle.updated_at;
+                            self.account.state.last_sync_at = Some(unix_now());
+                            self.account.state.last_sync_status = summary;
+                            self.account.save();
+                            self.apply_settings_side_effects_no_push();
+                        }
+                        self.trigger_account_push();
+                        if val
+                            .get("redirect_to_settings")
+                            .and_then(|v| v.as_bool())
+                            .unwrap_or(false)
+                        {
+                            self.navigate_tab(tid, "duckling://settings#account");
+                        } else {
+                            self.sync_chrome();
+                            self.refresh_open_internal_pages(None);
+                        }
+                    }
+                }
+                return;
+            }
             _ => {}
         }
 
@@ -1055,6 +1301,14 @@ impl BrowserApp {
                 if tid != 0 {
                     self.navigate_tab(tid, url);
                 }
+            }
+            "open_in_new_tab" => {
+                let url = val
+                    .get("url")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("duckling://newtab");
+                let incog = val.get("incognito").and_then(|v| v.as_bool()).unwrap_or(false);
+                self.open_new_tab(url, incog, true);
             }
             "new_tab" => {
                 let incog = val.get("incognito").and_then(|v| v.as_bool()).unwrap_or(false);
@@ -1187,6 +1441,7 @@ impl BrowserApp {
                     self.sync_chrome();
                     self.refresh_open_internal_pages(Some("duckling://newtab"));
                     self.refresh_open_internal_pages(Some("duckling://bookmarks"));
+                    self.maybe_auto_push_account();
                 }
             }
             "save_tab_as_favorite" => {
@@ -1202,6 +1457,7 @@ impl BrowserApp {
                     self.sync_chrome();
                     self.refresh_open_internal_pages(Some("duckling://newtab"));
                     self.refresh_open_internal_pages(Some("duckling://bookmarks"));
+                    self.maybe_auto_push_account();
                 }
             }
             "save_active_tab_favorite" => {
@@ -1213,6 +1469,7 @@ impl BrowserApp {
                     self.sync_chrome();
                     self.refresh_open_internal_pages(Some("duckling://newtab"));
                     self.refresh_open_internal_pages(Some("duckling://bookmarks"));
+                    self.maybe_auto_push_account();
                 }
             }
             "save_session_collection" => {
@@ -1253,6 +1510,7 @@ impl BrowserApp {
                 self.store.save_collection(col_name, refs);
                 self.refresh_open_internal_pages(Some("duckling://newtab"));
                 self.refresh_open_internal_pages(Some("duckling://bookmarks"));
+                self.maybe_auto_push_account();
             }
             "restore_collection" => {
                 if let Some(id) = val.get("id").and_then(|v| v.as_str()) {
@@ -1268,6 +1526,7 @@ impl BrowserApp {
                     self.store.delete_collection(id);
                     self.refresh_open_internal_pages(Some("duckling://newtab"));
                     self.refresh_open_internal_pages(Some("duckling://bookmarks"));
+                    self.maybe_auto_push_account();
                 }
             }
             "add_bookmark_manual" => {
@@ -1277,6 +1536,7 @@ impl BrowserApp {
                 self.store.ensure_bookmark(&url, title, None);
                 self.sync_chrome();
                 self.refresh_open_internal_pages(None);
+                self.maybe_auto_push_account();
             }
             "update_bookmark" => {
                 let id = val.get("id").and_then(|v| v.as_str()).unwrap_or("");
@@ -1291,6 +1551,7 @@ impl BrowserApp {
                     self.store.update_bookmark(id, title, &url);
                     self.sync_chrome();
                     self.refresh_open_internal_pages(None);
+                    self.maybe_auto_push_account();
                 }
             }
             "remove_bookmark" => {
@@ -1300,6 +1561,7 @@ impl BrowserApp {
                     self.store.remove_bookmark(target);
                     self.sync_chrome();
                     self.refresh_open_internal_pages(None);
+                    self.maybe_auto_push_account();
                 }
             }
             "clear_history" => {
@@ -1407,6 +1669,7 @@ impl BrowserApp {
                 );
                 self.sync_chrome();
                 self.refresh_open_internal_pages(None);
+                self.maybe_auto_push_account();
                 if let Ok(msg_json) = serde_json::to_string(&self.last_import_msg) {
                     if let Some(tab) = self.tabs.active_tab() {
                         if let Some(wv) = &tab.webview {
@@ -1431,6 +1694,7 @@ impl BrowserApp {
                     format!("Datei-Import abgeschlossen: {added} neue Lesezeichen hinzugefuegt.");
                 self.sync_chrome();
                 self.refresh_open_internal_pages(None);
+                self.maybe_auto_push_account();
                 if let Ok(msg_json) = serde_json::to_string(&self.last_import_msg) {
                     if let Some(tab) = self.tabs.active_tab() {
                         if let Some(wv) = &tab.webview {
@@ -1449,6 +1713,7 @@ impl BrowserApp {
                             format!("Erweiterung '{}' (v{}) erfolgreich installiert.", ext.name, ext.version),
                             false,
                         ));
+                        self.maybe_auto_push_account();
                     }
                     Err(e) => self.last_ext_status = Some((e, true)),
                 }
@@ -1467,6 +1732,7 @@ impl BrowserApp {
                                 format!("Erweiterung '{}' (v{}) installiert.", ext.name, ext.version),
                                 false,
                             ));
+                            self.maybe_auto_push_account();
                         }
                         Err(e) => self.last_ext_status = Some((e, true)),
                     },
@@ -1494,6 +1760,7 @@ impl BrowserApp {
                     self.extensions.toggle(id);
                     self.last_ext_status = Some(("Erweiterungsstatus aktualisiert.".into(), false));
                     self.refresh_open_internal_pages(Some("duckling://extensions"));
+                    self.maybe_auto_push_account();
                 }
             }
             "remove_extension" => {
@@ -1501,6 +1768,7 @@ impl BrowserApp {
                     self.extensions.remove(id);
                     self.last_ext_status = Some(("Erweiterung entfernt.".into(), false));
                     self.refresh_open_internal_pages(Some("duckling://extensions"));
+                    self.maybe_auto_push_account();
                 }
             }
             "save_custom_extension" => {
@@ -1542,35 +1810,108 @@ impl BrowserApp {
                             ),
                             false,
                         ));
+                        self.maybe_auto_push_account();
                     }
                     Err(e) => self.last_ext_status = Some((e, true)),
                 }
                 self.refresh_open_internal_pages(Some("duckling://extensions"));
             }
-            // Background connector hooks for the future Duckling Account service (silent/inert in UI)
+            // Optional Duckling Account & Clerk OAuth Cloud Sync (https://accounts.ducklingos.me)
+            "duckling_account_login" => {
+                let mode = val.get("mode").and_then(|v| v.as_str()).unwrap_or("portal");
+                let is_signup = mode == "signup";
+                let prefer_pkce = mode == "oauth_pkce";
+                if prefer_pkce
+                    && !self.account.state.client_id.trim().is_empty()
+                    && self
+                        .account
+                        .state
+                        .redirect_uri
+                        .starts_with("http://127.0.0.1:")
+                {
+                    self.start_oauth_loopback_listener();
+                }
+                let target_url = self
+                    .account
+                    .build_oauth_or_portal_url(prefer_pkce, is_signup);
+                self.account.state.last_sync_status =
+                    "Anmeldung im Browser-Tab geöffnet…".into();
+                self.account.state.last_sync_error = None;
+                self.account.save();
+                self.drawer_height = 0.0;
+                if self.right_panel == RightPanelMode::VerticalMenu {
+                    self.right_panel = RightPanelMode::None;
+                }
+                self.open_new_tab(&target_url, false, true);
+                self.refresh_open_internal_pages(Some("duckling://settings"));
+            }
+            "duckling_account_open_portal" => {
+                let url = if self.account.state.connected {
+                    self.account.portal_profile_url()
+                } else {
+                    self.account.portal_sign_in_url()
+                };
+                self.drawer_height = 0.0;
+                if self.right_panel == RightPanelMode::VerticalMenu {
+                    self.right_panel = RightPanelMode::None;
+                }
+                self.open_new_tab(&url, false, true);
+            }
+            "duckling_account_sync_now" => {
+                let direction = val
+                    .get("direction")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("auto");
+                if let Some(ck) = self.extract_clerk_cookie_from_any_tab() {
+                    self.account.state.clerk_client_cookie = Some(ck);
+                    self.account.save();
+                }
+                match direction {
+                    "push" => self.trigger_account_push(),
+                    "pull" => self.trigger_account_pull(false, None),
+                    _ => {
+                        if self.account.state.connected {
+                            self.trigger_account_push();
+                        } else {
+                            self.trigger_account_pull(true, None);
+                        }
+                    }
+                }
+            }
+            "duckling_account_update_prefs" => {
+                if let Some(p_val) = val.get("sync_prefs") {
+                    if let Ok(prefs) =
+                        serde_json::from_value::<account::SyncPreferences>(p_val.clone())
+                    {
+                        self.account.update_sync_prefs(prefs);
+                        self.maybe_auto_push_account();
+                    }
+                }
+                self.sync_chrome();
+                self.refresh_open_internal_pages(Some("duckling://settings"));
+            }
             "duckling_account_configure" => {
                 let endpoint = val.get("endpoint_url").and_then(|v| v.as_str()).unwrap_or("");
+                let clerk_api = val.get("clerk_api_url").and_then(|v| v.as_str());
                 let client_id = val.get("client_id").and_then(|v| v.as_str());
-                self.account.set_endpoint(endpoint, client_id);
+                let redirect_uri = val.get("redirect_uri").and_then(|v| v.as_str());
+                self.account
+                    .set_endpoint(endpoint, clerk_api, client_id, redirect_uri);
+                self.sync_chrome();
+                self.refresh_open_internal_pages(Some("duckling://settings"));
             }
-            "duckling_account_link_token" => {
-                let token = val.get("access_token").and_then(|v| v.as_str()).unwrap_or("");
-                let refresh = val.get("refresh_token").and_then(|v| v.as_str());
-                let _ = self.account.connect_with_token(token, refresh);
-            }
-            "duckling_account_callback" => {
-                self.account.apply_profile_payload(&val);
+            "duckling_account_callback_hit" => {
+                let href = val.get("href").and_then(|v| v.as_str()).unwrap_or("");
+                let tid = match source {
+                    IpcSource::Tab(id) => id,
+                    _ => self.tabs.active_tab_id,
+                };
+                self.handle_account_callback_url(tid, href);
             }
             "duckling_account_logout" => {
                 self.account.disconnect();
-            }
-            "duckling_account_open_authorize" => {
-                let redirect = val
-                    .get("redirect_uri")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("duckling://account/callback");
-                let auth_url = self.account.build_authorize_url(redirect);
-                self.open_new_tab(&auth_url, false, true);
+                self.sync_chrome();
+                self.refresh_open_internal_pages(None);
             }
             "duckling_account_status" => {
                 let snap = self.account.status_snapshot();
@@ -1901,7 +2242,7 @@ impl BrowserApp {
         }
     }
 
-    fn apply_settings_side_effects(&self) {
+    fn apply_settings_side_effects_no_push(&self) {
         {
             let mut p = self.privacy.write().unwrap_or_else(|e| e.into_inner());
             p.set_policies(
@@ -1917,6 +2258,240 @@ impl BrowserApp {
         self.sync_layout();
         self.sync_chrome();
         self.refresh_open_internal_pages(None);
+    }
+
+    fn apply_settings_side_effects(&mut self) {
+        self.apply_settings_side_effects_no_push();
+        self.maybe_auto_push_account();
+    }
+
+    fn extract_clerk_cookie_from_tab(&self, tab_id: u64) -> Option<String> {
+        let tab = self.tabs.tab(tab_id)?;
+        if tab.is_incognito {
+            return None;
+        }
+        let wv = tab.webview.as_ref()?;
+        let clerk_url = format!("{}/", self.account.clerk_api_base());
+        if let Ok(cookies) = wv.cookies_for_url(&clerk_url) {
+            for c in cookies {
+                if c.name() == "__client" && !c.value().trim().is_empty() && c.value() != "0" {
+                    return Some(c.value().trim().to_string());
+                }
+            }
+        }
+        None
+    }
+
+    fn extract_clerk_cookie_from_any_tab(&self) -> Option<String> {
+        if self.tabs.active_tab_id != 0 {
+            if let Some(ck) = self.extract_clerk_cookie_from_tab(self.tabs.active_tab_id) {
+                return Some(ck);
+            }
+        }
+        for t in &self.tabs.tabs {
+            if !t.is_incognito && t.webview.is_some() {
+                if let Some(ck) = self.extract_clerk_cookie_from_tab(t.id) {
+                    return Some(ck);
+                }
+            }
+        }
+        None
+    }
+
+    fn trigger_account_pull(&mut self, is_initial_link: bool, source_tab_id: Option<u64>) {
+        let fresh_cookie = source_tab_id
+            .and_then(|tid| self.extract_clerk_cookie_from_tab(tid))
+            .or_else(|| self.extract_clerk_cookie_from_any_tab());
+
+        if let Some(ref ck) = fresh_cookie {
+            self.account.state.clerk_client_cookie = Some(ck.clone());
+            self.account.save();
+        }
+
+        let Some(cookie) = fresh_cookie
+            .or_else(|| self.account.state.clerk_client_cookie.clone())
+            .filter(|s| !s.is_empty())
+        else {
+            if !is_initial_link {
+                self.account.state.last_sync_status =
+                    "Keine aktive Sitzung gefunden – bitte zuerst über Clerk OAuth anmelden."
+                        .into();
+                self.account.save();
+                self.sync_chrome();
+                self.refresh_open_internal_pages(Some("duckling://settings"));
+            }
+            return;
+        };
+
+        let clerk_api = self.account.clerk_api_base();
+        let proxy = self.proxy.clone();
+        if !is_initial_link {
+            self.account.state.last_sync_status = "Lade Cloud-Einstellungen…".into();
+            self.sync_chrome();
+        }
+
+        std::thread::spawn(move || {
+            match account::fetch_clerk_client_session(&clerk_api, &cookie) {
+                Ok(sess) => {
+                    let _ = proxy.send_event(BrowserEvent::AccountSessionFetched {
+                        ok: true,
+                        is_initial_link,
+                        source_tab_id,
+                        client_cookie: cookie,
+                        session: Some(sess),
+                        error: None,
+                    });
+                }
+                Err(err) => {
+                    let _ = proxy.send_event(BrowserEvent::AccountSessionFetched {
+                        ok: false,
+                        is_initial_link,
+                        source_tab_id,
+                        client_cookie: cookie,
+                        session: None,
+                        error: Some(err),
+                    });
+                }
+            }
+        });
+    }
+
+    fn trigger_account_push(&mut self) {
+        if let Some(ck) = self.extract_clerk_cookie_from_any_tab() {
+            self.account.state.clerk_client_cookie = Some(ck);
+            self.account.save();
+        }
+        let Some(cookie) = self
+            .account
+            .state
+            .clerk_client_cookie
+            .clone()
+            .filter(|s| !s.is_empty())
+        else {
+            return;
+        };
+
+        let bundle = account::build_local_sync_bundle(
+            &self.store,
+            &self.extensions,
+            &self.account.state.sync_prefs,
+        );
+        let updated_at = bundle.updated_at;
+        let clerk_api = self.account.clerk_api_base();
+        let proxy = self.proxy.clone();
+
+        self.account.state.last_sync_status = "Synchronisiere mit Duckling Cloud…".into();
+        self.sync_chrome();
+
+        std::thread::spawn(move || {
+            match account::push_bundle_to_clerk(&clerk_api, &cookie, &bundle) {
+                Ok(fetched) => {
+                    let _ = proxy.send_event(BrowserEvent::AccountPushFinished {
+                        ok: true,
+                        updated_at,
+                        rotated_cookie: fetched.rotated_client_cookie,
+                        error: None,
+                    });
+                }
+                Err(err) => {
+                    let _ = proxy.send_event(BrowserEvent::AccountPushFinished {
+                        ok: false,
+                        updated_at,
+                        rotated_cookie: None,
+                        error: Some(err),
+                    });
+                }
+            }
+        });
+    }
+
+    fn maybe_auto_push_account(&mut self) {
+        if self.account.state.connected
+            && self.account.state.sync_prefs.auto_sync
+            && self.account.state.clerk_client_cookie.is_some()
+        {
+            self.trigger_account_push();
+        }
+    }
+
+    fn handle_account_callback_url(&mut self, tab_id: u64, raw_url: &str) {
+        if let Ok(parsed) = url::Url::parse(raw_url) {
+            let mut code_opt = None;
+            let mut state_opt = String::new();
+            for (k, v) in parsed.query_pairs() {
+                if k == "code" && !v.is_empty() {
+                    code_opt = Some(v.into_owned());
+                } else if k == "state" {
+                    state_opt = v.into_owned();
+                }
+            }
+            if let Some(code) = code_opt {
+                let _ = self.proxy.send_event(BrowserEvent::AccountOAuthCodeReceived {
+                    code,
+                    state: state_opt,
+                });
+                if tab_id != 0 {
+                    self.navigate_tab(tab_id, "duckling://settings#account");
+                }
+                return;
+            }
+        }
+        self.trigger_account_pull(true, if tab_id != 0 { Some(tab_id) } else { None });
+    }
+
+    fn start_oauth_loopback_listener(&self) {
+        let Ok(parsed) = url::Url::parse(&self.account.state.redirect_uri) else {
+            return;
+        };
+        let Some(port) = parsed.port() else {
+            return;
+        };
+        let Ok(listener) = std::net::TcpListener::bind(("127.0.0.1", port)) else {
+            return;
+        };
+        let _ = listener.set_nonblocking(true);
+        let proxy = self.proxy.clone();
+
+        std::thread::spawn(move || {
+            use std::io::{Read, Write};
+            let deadline = std::time::Instant::now() + Duration::from_secs(180);
+            while std::time::Instant::now() < deadline {
+                if let Ok((mut stream, _)) = listener.accept() {
+                    let _ = stream.set_read_timeout(Some(Duration::from_secs(3)));
+                    let mut buf = [0u8; 4096];
+                    let n = stream.read(&mut buf).unwrap_or(0);
+                    let req = String::from_utf8_lossy(&buf[..n]);
+                    let first_line = req.lines().next().unwrap_or("");
+                    let path_part = first_line.split_whitespace().nth(1).unwrap_or("/");
+                    if let Ok(req_url) = url::Url::parse(&format!("http://127.0.0.1{path_part}")) {
+                        let mut code_opt = None;
+                        let mut state_opt = String::new();
+                        for (k, v) in req_url.query_pairs() {
+                            if k == "code" && !v.is_empty() {
+                                code_opt = Some(v.into_owned());
+                            } else if k == "state" {
+                                state_opt = v.into_owned();
+                            }
+                        }
+                        let html = "<!DOCTYPE html><html><head><meta charset='utf-8'><title>Duckling Account</title><style>body{background:#0c121e;color:#e7eef8;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0}</style></head><body><div><h2 style='color:#00d2ff'>Duckling Account verbunden!</h2><p>Du kannst zu ducklingWeb zurückkehren.</p></div></body></html>";
+                        let resp = format!(
+                            "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                            html.len(),
+                            html
+                        );
+                        let _ = stream.write_all(resp.as_bytes());
+                        if let Some(code) = code_opt {
+                            let _ = proxy.send_event(BrowserEvent::AccountOAuthCodeReceived {
+                                code,
+                                state: state_opt,
+                            });
+                            break;
+                        }
+                    }
+                }
+                std::thread::sleep(Duration::from_millis(120));
+            }
+        });
     }
 }
 

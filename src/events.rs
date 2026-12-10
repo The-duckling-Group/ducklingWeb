@@ -81,5 +81,23 @@ pub enum BrowserEvent {
         ok: bool,
         text: String,
     },
+    AccountSessionFetched {
+        ok: bool,
+        is_initial_link: bool,
+        source_tab_id: Option<u64>,
+        client_cookie: String,
+        session: Option<crate::account::ClerkFetchedSession>,
+        error: Option<String>,
+    },
+    AccountPushFinished {
+        ok: bool,
+        updated_at: u64,
+        rotated_cookie: Option<String>,
+        error: Option<String>,
+    },
+    AccountOAuthCodeReceived {
+        code: String,
+        state: String,
+    },
     SleepCheckTick,
 }
