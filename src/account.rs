@@ -104,7 +104,7 @@ impl SyncedBrowserSettings {
     pub fn apply_to_browser_settings(&self, dest: &mut BrowserSettings) {
         let keep_bg_enabled = dest.landing.custom_bg_enabled;
         let keep_bg_mime = dest.landing.custom_bg_mime.clone();
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         let keep_mobile_bm_bar = dest.show_bookmarks_bar;
 
         dest.search_engine = self.search_engine.clone();
@@ -113,13 +113,13 @@ impl SyncedBrowserSettings {
         dest.https_first = self.https_first;
         dest.clear_on_exit = self.clear_on_exit;
         dest.save_passwords = self.save_passwords;
-        #[cfg(not(target_os = "android"))]
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
         {
             dest.show_bookmarks_bar = self.show_bookmarks_bar;
         }
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         {
-            // Keep Android compact top bar preference if user turned it off on mobile,
+            // Keep mobile compact top bar preference if user turned it off on mobile,
             // or adopt synced setting cleanly
             dest.show_bookmarks_bar = keep_mobile_bm_bar || self.show_bookmarks_bar;
         }
@@ -572,7 +572,20 @@ pub fn current_platform_tag() -> &'static str {
     {
         "android"
     }
-    #[cfg(all(not(target_os = "windows"), not(target_os = "android")))]
+    #[cfg(target_os = "macos")]
+    {
+        "macos"
+    }
+    #[cfg(target_os = "ios")]
+    {
+        "ios"
+    }
+    #[cfg(not(any(
+        target_os = "windows",
+        target_os = "android",
+        target_os = "macos",
+        target_os = "ios"
+    )))]
     {
         "arch-linux"
     }

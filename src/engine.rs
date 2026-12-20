@@ -187,6 +187,8 @@ const CONTENT_INIT_SCRIPT: &str = r#"(function() {
     else if (e.key === "F12") action = "devtools";
     else if (e.altKey && e.key === "ArrowLeft") action = "back";
     else if (e.altKey && e.key === "ArrowRight") action = "forward";
+    else if (e.metaKey && e.key === "[") action = "back";
+    else if (e.metaKey && e.key === "]") action = "forward";
 
     if (action && window.ipc) {
       e.preventDefault();

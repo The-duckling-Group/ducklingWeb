@@ -1,4 +1,4 @@
-name: Build Duckling Web (Arch Linux KDE, Windows & Android)
+name: Build Duckling Web (macOS, iOS, Web PWA, Android, Windows & Arch Linux)
 
 on:
   push:
@@ -87,6 +87,75 @@ jobs:
             dist/WebView2Loader.dll
             dist/ducklingWeb-windows-x86_64.zip
 
+  build-macos:
+    name: macOS Universal (Apple Silicon + Intel — WKWebView)
+    runs-on: macos-14
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust & macOS Universal Targets
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - name: Run Unit Tests
+        run: cargo test
+
+      - name: Build macOS Universal App, DMG & ZIP
+        run: |
+          chmod +x macos/build-macos.sh
+          ./macos/build-macos.sh
+
+      - name: Upload macOS Universal Build Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ducklingweb-macos-universal
+          path: |
+            dist/ducklingWeb-macos-universal.dmg
+            dist/ducklingWeb-macos-universal.zip
+
+  build-ios:
+    name: iOS / iPadOS Universal IPA (Rust Core + WKWebView, Sideload)
+    runs-on: macos-14
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust & iOS Target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+
+      - name: Build iOS Universal IPA
+        run: |
+          chmod +x ios/build-ipa.sh
+          ./ios/build-ipa.sh
+
+      - name: Upload iOS IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ducklingweb-ios-universal-ipa
+          path: dist/ducklingWeb-ios-universal.ipa
+
+  build-web:
+    name: Apple & Universal Web App (PWA Edition)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Package Web App (PWA) ZIP
+        run: |
+          chmod +x web/build-web.sh
+          ./web/build-web.sh
+
+      - name: Upload Web App (PWA) Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ducklingweb-web-pwa
+          path: dist/ducklingWeb-web-pwa.zip
+
   build-android:
     name: Android Universal APK (Rust Core + Native WebView)
     runs-on: ubuntu-latest
@@ -125,9 +194,9 @@ jobs:
           path: dist/ducklingWeb-android-universal.apk
 
   publish-release:
-    name: Publish GitHub Release (Android APK + Windows EXE + Arch KDE)
+    name: Publish GitHub Release (macOS + iOS + Web PWA + Android + Windows + Arch)
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build-android, build-windows, build-arch-linux]
+    needs: [build-android, build-windows, build-arch-linux, build-macos, build-ios, build-web]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -140,6 +209,10 @@ jobs:
       - name: Collect Release Binaries & Compute SHA-256 Checksums
         run: |
           mkdir -p release-assets
+          find release-Input -name "ducklingWeb-macos-universal.dmg" -exec cp {} release-assets/ \;
+          find release-Input -name "ducklingWeb-macos-universal.zip" -exec cp {} release-assets/ \;
+          find release-Input -name "ducklingWeb-ios-universal.ipa" -exec cp {} release-assets/ \;
+          find release-Input -name "ducklingWeb-web-pwa.zip" -exec cp {} release-assets/ \;
           find release-Input -name "ducklingWeb-android-universal.apk" -exec cp {} release-assets/ \;
           find release-Input -name "ducklingweb.exe" -exec cp {} release-assets/ \;
           find release-Input -name "WebView2Loader.dll" -exec cp {} release-assets/ \;
@@ -156,47 +229,41 @@ jobs:
         run: |
           CHECKSUMS="$(cat release-assets/SHA256SUMS.txt)"
           cat <<EOF > release-notes.md
-          # ducklingWeb ${TAG_NAME} — Android Universal APK, Windows & Arch Linux Release
+          # ducklingWeb ${TAG_NAME} — Apple (macOS, iOS & Web PWA), Android, Windows & Arch Linux Release
 
-          Offizielles Multi-Plattform-Release von **ducklingWeb** mit nativem Rust-Kern und 1:1 Feature-Parität auf **Android**, **Windows 10/11** und **Arch Linux / DucklingOS (KDE Plasma)**.
+          Offizielles Multi-Plattform-Release von **ducklingWeb** mit nativem Rust-Kern und 1:1 Feature-Parität auf **macOS**, **iOS/iPadOS**, **Web/PWA**, **Android**, **Windows 10/11** und **Arch Linux / DucklingOS (KDE Plasma)**.
 
           ---
 
           ## Downloads in diesem Release
 
-          ### 1. Android (Smartphone & Tablet — Android 8.0+ / API 26–35)
+          ### 1. Apple macOS (Apple Silicon M1–M4 & Intel — Ohne App Store!)
+          - **\`ducklingWeb-macos-universal.dmg\`** — Drag-&-Drop-Installer mit nativer Universal-App (\`arm64\` + \`x86_64\`, Apple WKWebView).
+          - **\`ducklingWeb-macos-universal.zip\`** — Direkt ausführbare \`ducklingWeb.app\` inkl. Kurzanleitung (\`README-macOS.txt\`).
+          - *Ohne App Store nutzbar:* In \`Programme\` ziehen → beim ersten Start Rechtsklick → **Öffnen** (oder \`xattr -dr com.apple.quarantine /Applications/ducklingWeb.app\`).
+
+          ### 2. Apple iOS & iPadOS (iPhone & iPad — Ohne App Store!)
+          - **\`ducklingWeb-ios-universal.ipa\`** — Native iOS-App mit Rust-Browserkern (\`libducklingweb.a\`) + WKWebView für kostenloses Sideloading via **AltStore**, **SideStore**, **Sideloadly** oder **TrollStore**.
+
+          ### 3. Apple & Universal Web App (PWA — Sofort nutzbar ohne App Store & ohne PC!)
+          - **\`ducklingWeb-web-pwa.zip\`** — Vollständige, offline-fähige Web-App-Edition inkl. 1-Klick macOS-Starter (\`Start-ducklingWeb-macOS.command\`). Auf iPhone/iPad in Safari über **Teilen → Zum Home-Bildschirm** als echte Vollbild-App installierbar — mit Tabs, Gruppen, 13 Themes, \`userChrome.css\`, Duckling Shield, Extension Studio, Side-KI (Gemini Direct API), Tresor & JSON-Sync!
+
+          ### 4. Android (Smartphone & Tablet — Android 8.0+ / API 26–35)
           - **\`ducklingWeb-android-universal.apk\`** — Signierte Universal-APK (\`arm64-v8a\`, \`armeabi-v7a\`, \`x86_64\`) mit nativem Rust-Browserkern (\`libducklingweb.so\`).
 
-          ### 2. Windows 10 / 11 (x86_64 — WebView2)
+          ### 5. Windows 10 / 11 (x86_64 — WebView2)
           - **\`ducklingWeb-windows-x86_64.zip\`** — Komplettpaket (\`ducklingweb.exe\` + \`WebView2Loader.dll\` + \`README.md\`).
           - **\`ducklingweb.exe\`** & **\`WebView2Loader.dll\`** — Direkte Einzeldateien (beide Dateien im selben Ordner ablegen).
 
-          ### 3. Arch Linux / DucklingOS (KDE Plasma x86_64)
+          ### 6. Arch Linux / DucklingOS (KDE Plasma x86_64)
           - **\`ducklingWeb-arch-linux-kde-x86_64.tar.gz\`** — Vorkompiliertes Arch/KDE-Paket inkl. Launcher, Desktop-Entry und \`PKGBUILD\`.
 
           ---
 
           ## Neu in ${TAG_NAME}
-          - **Optionales Duckling Account System & Cloud-Sync (Clerk OAuth — \`https://accounts.ducklingos.me\`):**
-            - Freiwillige Anmeldung über Clerk OAuth in allen Versionen (**Windows**, **Arch Linux / DucklingOS** & **Android**) — direkt über das Account-Symbol in der Browser-Leiste, das Seitenmenü oder \`duckling://settings#account\`.
-            - Plattformübergreifende Synchronisation von Browser-Einstellungen, Themes, eigenen Farben, \`userChrome.css\`, Fav-Tabs/Lesezeichen, gespeicherten Tab-Sessions und eigenen Erweiterungen.
-            - **100 % optional & datenschutzfreundlich:** Ohne Login bleibt alles zu 100 % offline & lokal. Lokale Passwörter, Download-Ordner und Gemini API-Keys verlassen niemals das Gerät, und beim Abmelden bleiben alle lokalen Daten erhalten.
-          - **Android UI- & Button-Fixes:**
-            - **Android 15 Edge-to-Edge Fix:** Korrekte \`WindowInsets\`-Unterstützung für Statusleiste, Kamera-Cutout, Navigationsleiste und Bildschirmtastatur — keine überlappende Tab-Leiste mehr.
-            - **Tab- & Gruppen-Long-Press behoben:** Langes Drücken auf Tabs und Gruppen öffnet das Kontextmenü jetzt zuverlässig, ohne beim Loslassen sofort wieder zu schließen.
-            - **Omnibox & Vorschläge verbessert:** \`Go/Enter\`-Taste der Android-Tastatur funktioniert direkt, neuer \`×\`-Leeren-Button, Tipp-Fixes bei Vorschlägen und Schließen offener Menüs per Tipp außerhalb.
-            - **Fehlende & kaputte Buttons gefixt:** Chronik- & Einstellungs-Shortcuts in der Leiste, Mobile-Schnellleiste im Seitenmenü (Vorwärts, Neu laden, Desktop-Ansicht, Teilen), echte Datei-Öffnen-/Teilen-Funktion im Download-Manager via \`DownloadFileProvider\`, mobile DevTools-Konsole (\`Entwicklertools\`) sowie horizontale Kategorie-Leiste & responsive Layouts in den Einstellungen und auf der Startseite.
-
-          ---
-
-          ## Enthaltene Features (Android & Desktop)
-          - **Nativer Rust-Browser-Kern:** Schnelle Multi-Tab-Engine ohne Electron-Overhead.
-          - **Touch-optimierte Mobile Chrome & Desktop-Modus auf Android:** Farbige Tab-Gruppen, Anpinnen, Audio-Mute pro Tab, Privater Modus, Tab-Wiederherstellung, RAM-Tab-Sleep, Desktop-/Mobil-Umschalter pro Tab, Vollbild-Video & Widevine/EME-DRM sowie Registrierung als Android-Standardbrowser.
-          - **Erweiterungen & Extension Studio (\`duckling://extensions\`):** Echte Firefox Add-ons (\`.xpi\`), Chrome (\`.crx\`), Userscripts (\`.user.js\`) per 1-Klick (Dark Reader, uBlock Origin, Return YouTube Dislike, SponsorBlock), URL oder Datei installieren + eigene JS/CSS-Erweiterungen live im Browser bauen.
-          - **Integrierte Side-KI:** \`Gemini Direct API\`, \`Gemini Web\`, \`Duck.ai\`, \`ChatGPT\`, \`Claude\` & \`Perplexity\` inkl. 1-Klick-Seitenkontext-Analyse.
-          - **Duckling Shield & HTTPS-First:** Integrierter Tracker- & Werbeblocker, Smart-Redirect-Unwrapper & automatisches HTTPS-Upgrade.
-          - **13 Themes + Eigene Farben + Live \`userChrome.css\`:** Inkl. anpassbarer Startseite mit Wasser-Ripple-Effekt & eigenem Hintergrundbild.
-          - **Lokale Datenhaltung & Optionaler Cloud-Sync:** Passwörter, Chronik und Downloads bleiben lokal; Einstellungen, Themes, Fav-Tabs, Sessions und eigene Erweiterungen lassen sich optional über den Duckling Account synchronisieren.
+          - **Apple macOS Universal App (\`.dmg\` & \`.zip\`):** Native Rust-Desktop-App mit Apple WKWebView, Finder-Integration (\`open -R\`), macOS Browser-Importer (Firefox, LibreWolf, Chrome, Edge, Brave, Vivaldi), \`Cmd\`-Tastenkürzeln (\`Cmd+[\` / \`Cmd+]\`) und Ad-hoc-Signierung — komplett ohne Mac App Store nutzbar.
+          - **Apple iOS / iPadOS Native App (\`.ipa\`):** Echte native Swift + WKWebView App mit geteiltem Rust-Mobilkern (\`libducklingweb.a\` via C-ABI FFI), Dynamic-Island/Notch Safe-Area-Support, Multi-Tab-Engine, Duckling Shield, Side-KI und Clerk OAuth Sync — kostenlos installierbar via AltStore, SideStore, Sideloadly oder TrollStore.
+          - **Apple & Universal Web App / PWA (\`ducklingWeb-web-pwa.zip\`):** Vollwertige Web-Version mit Multi-Tab-Workspace, Tab-Gruppen, allen 13 Themes + \`userChrome.css\`, Wasser-Ripple-Startseite, funktionierender Gemini Direct API Side-KI, Extension Studio, lokalem Passwort-Tresor, Sessions und Offline-Service-Worker.
 
           ---
 
@@ -208,10 +275,10 @@ jobs:
 
           if gh release view "${TAG_NAME}" -R "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
             gh release upload "${TAG_NAME}" release-assets/* --clobber -R "${GITHUB_REPOSITORY}"
-            gh release edit "${TAG_NAME}" -R "${GITHUB_REPOSITORY}" --title "ducklingWeb ${TAG_NAME} — Duckling Account Sync, Android APK & Windows Release" --notes-file release-notes.md
+            gh release edit "${TAG_NAME}" -R "${GITHUB_REPOSITORY}" --title "ducklingWeb ${TAG_NAME} — Apple (macOS, iOS & Web PWA), Android, Windows & Arch Linux" --notes-file release-notes.md
           else
             gh release create "${TAG_NAME}" release-assets/* \
               -R "${GITHUB_REPOSITORY}" \
-              --title "ducklingWeb ${TAG_NAME} — Duckling Account Sync, Android APK & Windows Release" \
+              --title "ducklingWeb ${TAG_NAME} — Apple (macOS, iOS & Web PWA), Android, Windows & Arch Linux" \
               --notes-file release-notes.md
           fi

@@ -8,8 +8,11 @@ use crate::store::{
     favicon_url_for, unix_now, BrowserSettings, BrowserStore, DownloadRecord, SavedTabRef,
 };
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
+#[cfg(target_os = "android")]
 use jni::objects::{JClass, JString};
+#[cfg(target_os = "android")]
 use jni::sys::jstring;
+#[cfg(target_os = "android")]
 use jni::JNIEnv;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -37,12 +40,20 @@ const DUCK_LOGO_PNG: &[u8] = include_bytes!("../assets/Duck.png");
 const DUCK_POND_PNG: &[u8] = include_bytes!("../assets/Duck_20260627114158.png");
 
 const CONTENT_INIT_SCRIPT_ANDROID: &str = r#"(function() {
-  if (!window.ipc && window.DucklingBridge) {
-    window.ipc = {
-      postMessage: function(msg) {
-        try { window.DucklingBridge.postMessage(String(msg)); } catch (_) {}
-      }
-    };
+  if (!window.ipc) {
+    if (window.DucklingBridge) {
+      window.ipc = {
+        postMessage: function(msg) {
+          try { window.DucklingBridge.postMessage(String(msg)); } catch (_) {}
+        }
+      };
+    } else if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.duckling) {
+      window.ipc = {
+        postMessage: function(msg) {
+          try { window.webkit.messageHandlers.duckling.postMessage(String(msg)); } catch (_) {}
+        }
+      };
+    }
   }
   if (window.__ducklingInitDone) return;
   window.__ducklingInitDone = true;
@@ -338,12 +349,20 @@ fn inject_assets(template: &str, include_mobile_patch: bool) -> Vec<u8> {
     } else {
         THEMES_CSS.to_string()
     };
-    let bridge_bootstrap = r#"if (!window.ipc && window.DucklingBridge) {
-  window.ipc = {
-    postMessage: function(msg) {
-      try { window.DucklingBridge.postMessage(String(msg)); } catch (_) {}
-    }
-  };
+    let bridge_bootstrap = r#"if (!window.ipc) {
+  if (window.DucklingBridge) {
+    window.ipc = {
+      postMessage: function(msg) {
+        try { window.DucklingBridge.postMessage(String(msg)); } catch (_) {}
+      }
+    };
+  } else if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.duckling) {
+    window.ipc = {
+      postMessage: function(msg) {
+        try { window.webkit.messageHandlers.duckling.postMessage(String(msg)); } catch (_) {}
+      }
+    };
+  }
 }
 "#;
     let combined_js = format!("{bridge_bootstrap}\n{THEME_RUNTIME_JS}");
@@ -372,7 +391,14 @@ pub fn loadable_android_url(canonical_or_web: &str) -> String {
     if let Some(rest) = canonical_or_web.strip_prefix("duckling://") {
         let route = rest.trim_start_matches("app/").trim_matches('/');
         let route = if route.is_empty() { "newtab" } else { route };
-        return format!("https://duckling.app/{route}");
+        #[cfg(target_os = "ios")]
+        {
+            return format!("duckling://app/{route}");
+        }
+        #[cfg(not(target_os = "ios"))]
+        {
+            return format!("https://duckling.app/{route}");
+        }
     }
     canonical_or_web.to_string()
 }
@@ -403,7 +429,7 @@ pub fn default_title_for(url: &str, is_incognito: bool) -> String {
 
 fn ai_provider_url(provider: &str) -> String {
     match provider {
-        "gemini_api" => "https://duckling.app/ai".into(),
+        "gemini_api" => loadable_android_url("duckling://ai"),
         "duck_ai" => "https://duck.ai/".into(),
         "chatgpt" => "https://chatgpt.com/".into(),
         "claude" => "https://claude.ai/".into(),
@@ -1023,7 +1049,7 @@ impl AndroidCore {
         if is_main_frame && account::is_dead_post_login_redirect(url) {
             return serde_json::json!({
                 "action": "redirect",
-                "url": "https://duckling.app/account/callback"
+                "url": loadable_android_url("duckling://account/callback")
             });
         }
 
@@ -3325,8 +3351,12 @@ fn sanitize_filename(name: &str) -> String {
 }
 
 // ============================================================================
-// JNI Exports for `group.duckling.web.NativeBridge`
+// JNI Exports for `group.duckling.web.NativeBridge` (Android)
 // ============================================================================
+
+#[cfg(target_os = "android")]
+pub mod jni_exports {
+use super::*;
 
 fn jstr_to_string(env: &mut JNIEnv, s: JString) -> String {
     env.get_string(&s)
@@ -3621,3 +3651,300 @@ pub extern "system" fn Java_group_duckling_web_NativeBridge_nativeOnAppClosing(
         }
     }
 }
+} // mod jni_exports
+
+// ============================================================================
+// C-ABI FFI Exports for Native iOS / iPadOS Swift App (`libducklingweb.a`)
+// ============================================================================
+
+#[cfg(target_os = "ios")]
+pub mod ios_ffi {
+    use super::*;
+    use std::ffi::{CStr, CString};
+    use std::os::raw::c_char;
+
+    unsafe fn cstr_to_string(ptr: *const c_char) -> String {
+        if ptr.is_null() {
+            return String::new();
+        }
+        CStr::from_ptr(ptr).to_string_lossy().into_owned()
+    }
+
+    fn string_to_cstr(s: &str) -> *mut c_char {
+        CString::new(s)
+            .or_else(|_| CString::new(s.replace('\0', "")))
+            .map(|cs| cs.into_raw())
+            .unwrap_or(std::ptr::null_mut())
+    }
+
+    #[no_mangle]
+    pub unsafe extern "C" fn duckling_ios_free_string(ptr: *mut c_char) {
+        if !ptr.is_null() {
+            let _ = CString::from_raw(ptr);
+        }
+    }
+
+    #[no_mangle]
+    pub unsafe extern "C" fn duckling_ios_free_bytes(ptr: *mut u8, len: usize) {
+        if !ptr.is_null() && len > 0 {
+            let _ = Vec::from_raw_parts(ptr, len, len);
+        }
+    }
+
+    #[no_mangle]
+    pub unsafe extern "C" fn duckling_ios_init(
+        data_dir: *const c_char,
+        download_dir: *const c_char,
+    ) -> *mut c_char {
+        let data_path = PathBuf::from(cstr_to_string(data_dir));
+        let dl_path = PathBuf::from(cstr_to_string(download_dir));
+        let lock = CORE.get_or_init(|| Arc::new(Mutex::new(AndroidCore::init(data_path, dl_path))));
+        let out = if let Ok(mut core) = lock.lock() {
+            core.drain_commands_json()
+        } else {
+            "[]".into()
+        };
+        string_to_cstr(&out)
+    }
+
+    #[no_mangle]
+    pub extern "C" fn duckling_ios_poll_commands() -> *mut c_char {
+        let out = if let Some(lock) = CORE.get() {
+            if let Ok(mut core) = lock.lock() {
+                let mins = core.store.settings.performance.tab_sleep_minutes as u64;
+                if mins > 0 {
+                    core.sleep_inactive_tabs(mins * 60);
+                }
+                core.drain_commands_json()
+            } else {
+                "[]".into()
+            }
+        } else {
+            "[]".into()
+        };
+        string_to_cstr(&out)
+    }
+
+    #[no_mangle]
+    pub unsafe extern "C" fn duckling_ios_handle_ipc(
+        source: *const c_char,
+        tab_id: i64,
+        payload: *const c_char,
+    ) -> *mut c_char {
+        let src = cstr_to_string(source);
+        let body = cstr_to_string(payload);
+        let out = if let Some(lock) = CORE.get() {
+            if let Ok(mut core) = lock.lock() {
+                core.handle_ipc(&src, tab_id.max(0) as u64, &body);
+                core.drain_commands_json()
+            } else {
+                "[]".into()
+            }
+        } else {
+            "[]".into()
+        };
+        string_to_cstr(&out)
+    }
+
+    #[no_mangle]
+    pub unsafe extern "C" fn duckling_ios_resolve_internal_url(
+        url: *const c_char,
+        out_len: *mut usize,
+    ) -> *mut u8 {
+        let u = cstr_to_string(url);
+        let (status, mime, body) = if let Some(lock) = CORE.get() {
+            if let Ok(core) = lock.lock() {
+                core.resolve_internal_resource(&u)
+            } else {
+                (500, "text/plain", Cow::Borrowed(&b"Lock Error"[..]))
+            }
+        } else {
+            (503, "text/plain", Cow::Borrowed(&b"Not Initialized"[..]))
+        };
+        let header = format!("{status}\n{mime}\n");
+        let mut packed = Vec::with_capacity(header.len() + body.len());
+        packed.extend_from_slice(header.as_bytes());
+        packed.extend_from_slice(&body);
+        let mut boxed = packed.into_boxed_slice();
+        let len = boxed.len();
+        let ptr = boxed.as_mut_ptr();
+        std::mem::forget(boxed);
+        if !out_len.is_null() {
+            *out_len = len;
+        }
+        ptr
+    }
+
+    #[no_mangle]
+    pub unsafe extern "C" fn duckling_ios_check_navigation(
+        tab_id: i64,
+        url: *const c_char,
+        is_main_frame: u8,
+    ) -> *mut c_char {
+        let u = cstr_to_string(url);
+        let res = if let Some(lock) = CORE.get() {
+            if let Ok(mut core) = lock.lock() {
+                let v = core.on_navigation_check(tab_id.max(0) as u64, &u, is_main_frame != 0);
+                serde_json::to_string(&v).unwrap_or_else(|_| r#"{"action":"allow"}"#.into())
+            } else {
+                r#"{"action":"allow"}"#.into()
+            }
+        } else {
+            r#"{"action":"allow"}"#.into()
+        };
+        string_to_cstr(&res)
+    }
+
+    #[no_mangle]
+    pub unsafe extern "C" fn duckling_ios_on_page_load(
+        tab_id: i64,
+        started: u8,
+        url: *const c_char,
+    ) -> *mut c_char {
+        let u = cstr_to_string(url);
+        let out = if let Some(lock) = CORE.get() {
+            if let Ok(mut core) = lock.lock() {
+                core.on_page_load(tab_id.max(0) as u64, started != 0, &u);
+                core.drain_commands_json()
+            } else {
+                "[]".into()
+            }
+        } else {
+            "[]".into()
+        };
+        string_to_cstr(&out)
+    }
+
+    #[no_mangle]
+    pub unsafe extern "C" fn duckling_ios_on_title_changed(
+        tab_id: i64,
+        title: *const c_char,
+    ) -> *mut c_char {
+        let t = cstr_to_string(title);
+        let out = if let Some(lock) = CORE.get() {
+            if let Ok(mut core) = lock.lock() {
+                core.on_title_changed(tab_id.max(0) as u64, &t);
+                core.drain_commands_json()
+            } else {
+                "[]".into()
+            }
+        } else {
+            "[]".into()
+        };
+        string_to_cstr(&out)
+    }
+
+    #[no_mangle]
+    pub unsafe extern "C" fn duckling_ios_on_new_window_request(
+        tab_id: i64,
+        url: *const c_char,
+    ) -> *mut c_char {
+        let u = cstr_to_string(url);
+        let out = if let Some(lock) = CORE.get() {
+            if let Ok(mut core) = lock.lock() {
+                if core.privacy.match_tracker(&u).is_none() {
+                    let incog = core
+                        .tab(tab_id.max(0) as u64)
+                        .map(|t| t.is_incognito)
+                        .unwrap_or(false);
+                    let mut target = u;
+                    if let HttpsDecision::Upgraded { to, .. } =
+                        core.privacy.apply_https_first(&target)
+                    {
+                        target = to;
+                    }
+                    core.open_tab(&target, false, incog, None, true);
+                }
+                core.drain_commands_json()
+            } else {
+                "[]".into()
+            }
+        } else {
+            "[]".into()
+        };
+        string_to_cstr(&out)
+    }
+
+    #[no_mangle]
+    pub unsafe extern "C" fn duckling_ios_on_download_requested(
+        url: *const c_char,
+        suggested_filename: *const c_char,
+    ) -> *mut c_char {
+        let u = cstr_to_string(url);
+        let fname = cstr_to_string(suggested_filename);
+        let out = if let Some(lock) = CORE.get() {
+            if let Ok(mut core) = lock.lock() {
+                if u.starts_with("http://") || u.starts_with("https://") {
+                    core.start_managed_download(u, Some(&fname));
+                }
+                core.drain_commands_json()
+            } else {
+                "[]".into()
+            }
+        } else {
+            "[]".into()
+        };
+        string_to_cstr(&out)
+    }
+
+    #[no_mangle]
+    pub unsafe extern "C" fn duckling_ios_on_external_url(url: *const c_char) -> *mut c_char {
+        let u = cstr_to_string(url);
+        let out = if let Some(lock) = CORE.get() {
+            if let Ok(mut core) = lock.lock() {
+                let trimmed = u.trim();
+                if !trimmed.is_empty() {
+                    if trimmed.starts_with("duckling://account/callback")
+                        || trimmed.starts_with("duckling://auth/clerk/callback")
+                    {
+                        let tid = core.active_tab_id;
+                        core.handle_account_callback_url(tid, trimmed);
+                    } else {
+                        core.open_tab(trimmed, false, false, None, true);
+                    }
+                }
+                core.drain_commands_json()
+            } else {
+                "[]".into()
+            }
+        } else {
+            "[]".into()
+        };
+        string_to_cstr(&out)
+    }
+
+    #[no_mangle]
+    pub unsafe extern "C" fn duckling_ios_on_clerk_cookies(
+        tab_id: i64,
+        cookie_header: *const c_char,
+        is_initial_link: u8,
+    ) -> *mut c_char {
+        let hdr = cstr_to_string(cookie_header);
+        let out = if let Some(lock) = CORE.get() {
+            if let Ok(mut core) = lock.lock() {
+                core.on_clerk_cookies_harvested(
+                    tab_id.max(0) as u64,
+                    &hdr,
+                    is_initial_link != 0,
+                );
+                core.drain_commands_json()
+            } else {
+                "[]".into()
+            }
+        } else {
+            "[]".into()
+        };
+        string_to_cstr(&out)
+    }
+
+    #[no_mangle]
+    pub extern "C" fn duckling_ios_on_app_closing() {
+        if let Some(lock) = CORE.get() {
+            if let Ok(mut core) = lock.lock() {
+                if core.store.settings.clear_on_exit {
+                    core.store.clear_history();
+                }
+            }
+        }
+    }
+} // mod ios_ffi

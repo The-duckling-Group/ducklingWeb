@@ -1,0 +1,26 @@
+{
+  "name": "ducklingWeb — Apple & Web Edition",
+  "short_name": "ducklingWeb",
+  "description": "Schneller, privater und vollständig anpassbarer Browser als Web App (PWA) für iPhone, iPad, Mac & alle Browser — by The duckling Group.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0a0f18",
+  "theme_color": "#0a0f18",
+  "categories": ["utilities", "productivity"],
+  "icons": [
+    {
+      "src": "./assets/Duck.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/Duck.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

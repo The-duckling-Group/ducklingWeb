@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ducklingWeb — Apple &amp; Web Edition</title>
+  <meta name="description" content="ducklingWeb als vollwertige Apple Web App (PWA) — Tabs, Gruppen, 13 Themes, Duckling Shield, Side-KI, Extension Studio & Account Sync." />
+  <meta name="theme-color" content="#0a0f18" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ducklingWeb" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="./assets/Duck.png" />
+  <link rel="apple-touch-icon" href="./assets/Duck.png" />
+  <link rel="stylesheet" href="./styles.css" />
+  <style id="duckling-user-chrome"></style>
+</head>
+<body>
+  <div class="app-shell" id="app-shell">
+    <div class="cyan-line" id="cyan-line"></div>
+
+    <!-- Tab Strip -->
+    <div class="tab-strip" id="tab-strip"></div>
+
+    <!-- Navigation Bar -->
+    <div class="nav-bar">
+      <button class="icon-btn" id="btn-back" title="Zurück">←</button>
+      <button class="icon-btn hide-mobile" id="btn-forward" title="Vorwärts">→</button>
+      <button class="icon-btn" id="btn-reload" title="Neu laden">↻</button>
+      <button class="icon-btn hide-mobile" id="btn-home" title="Startseite">⌂</button>
+
+      <div class="omnibox-wrap">
+        <button class="shield-pill" id="btn-shield" title="Duckling Shield">🛡 <span id="shield-count">0</span></button>
+        <input
+          class="omnibox-input"
+          id="omnibox"
+          type="text"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          placeholder="Suche oder URL eingeben (z. B. duckling://settings)..."
+        />
+        <button class="icon-btn" id="btn-bookmark" title="Lesezeichen / Fav-Tab" style="width:26px;height:26px;font-size:14px;">☆</button>
+        <div class="omnibox-suggestions" id="omnibox-suggestions"></div>
+      </div>
+
+      <button class="icon-btn" id="btn-ai" title="Duckling Side-KI">✦</button>
+      <button class="icon-btn hide-mobile" id="btn-ext" title="Erweiterungen">🧩</button>
+      <button class="icon-btn hide-mobile" id="btn-account" title="Duckling Account">👤</button>
+      <button class="icon-btn" id="btn-menu" title="Menü">☰</button>
+    </div>
+
+    <!-- Bookmarks Bar -->
+    <div class="bookmarks-bar" id="bookmarks-bar"></div>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <div class="viewport" id="viewport"></div>
+      <div class="drawer-scrim" id="drawer-scrim"></div>
+      <aside class="side-drawer" id="side-drawer">
+        <div class="drawer-header">
+          <span id="drawer-title">Menü</span>
+          <button class="icon-btn" id="drawer-close">✕</button>
+        </div>
+        <div class="drawer-body" id="drawer-body"></div>
+      </aside>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

@@ -34,7 +34,12 @@ fn detect_firefox_profiles(out: &mut Vec<DetectedBrowser>) {
     if let Some(roaming) = dirs::config_dir() {
         candidates.push(roaming.join("Mozilla").join("Firefox").join("Profiles"));
     }
-    #[cfg(not(target_os = "windows"))]
+    #[cfg(target_os = "macos")]
+    if let Some(app_support) = dirs::data_dir() {
+        candidates.push(app_support.join("Firefox").join("Profiles"));
+        candidates.push(app_support.join("LibreWolf").join("Profiles"));
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     if let Some(home) = dirs::home_dir() {
         candidates.push(home.join(".mozilla").join("firefox"));
         candidates.push(home.join(".librewolf"));
@@ -54,7 +59,7 @@ fn detect_firefox_profiles(out: &mut Vec<DetectedBrowser>) {
                 let pname = entry.file_name().to_string_lossy().to_string();
                 out.push(DetectedBrowser {
                     id: format!("ff-{}", out.len()),
-                    browser_name: if root.to_string_lossy().contains("librewolf") {
+                    browser_name: if root.to_string_lossy().to_lowercase().contains("librewolf") {
                         "LibreWolf".into()
                     } else {
                         "Mozilla Firefox".into()
@@ -80,7 +85,15 @@ fn detect_chromium_profiles(out: &mut Vec<DetectedBrowser>) {
         roots.push(("Vivaldi", local.join("Vivaldi").join("User Data")));
         roots.push(("Chromium", local.join("Chromium").join("User Data")));
     }
-    #[cfg(not(target_os = "windows"))]
+    #[cfg(target_os = "macos")]
+    if let Some(app_support) = dirs::data_dir() {
+        roots.push(("Google Chrome", app_support.join("Google").join("Chrome")));
+        roots.push(("Microsoft Edge", app_support.join("Microsoft Edge")));
+        roots.push(("Brave", app_support.join("BraveSoftware").join("Brave-Browser")));
+        roots.push(("Vivaldi", app_support.join("Vivaldi")));
+        roots.push(("Chromium", app_support.join("Chromium")));
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     if let Some(cfg) = dirs::config_dir() {
         roots.push(("Google Chrome", cfg.join("google-chrome")));
         roots.push(("Chromium", cfg.join("chromium")));
