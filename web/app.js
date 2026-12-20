@@ -140,8 +140,7 @@
 
     const looksLikeUrl = /^https?:\/\//i.test(raw) || (/^[\w-]+(\.[\w-]+)+(\/.*)?$/i.test(raw) && !raw.includes(" "));
     if (!looksLikeUrl) {
-      const eng = SEARCH_ENGINES[state.settings.searchEngine] || SEARCH_ENGINES.duckduckgo;
-      return eng.url.replace("%s", encodeURIComponent(raw));
+      return "duckling://search?q=" + encodeURIComponent(raw);
     }
     if (!/^https?:\/\//i.test(raw)) {
       raw = (state.settings.httpsFirst ? "https://" : "http://") + raw;
@@ -170,6 +169,10 @@
 
   function titleForUrl(url, incognito) {
     if (url === "duckling://newtab") return incognito ? "Privater Tab" : "Neuer Tab";
+    if (url.startsWith("duckling://search?q=")) {
+      const q = decodeURIComponent(url.slice("duckling://search?q=".length));
+      return "🔍 " + q;
+    }
     if (url.startsWith("duckling://settings")) return "Einstellungen";
     if (url === "duckling://bookmarks") return "Lesezeichen & Fav-Tabs";
     if (url === "duckling://history") return "Chronik";
@@ -402,6 +405,8 @@
 
     if (url === "duckling://newtab") {
       renderNewtab(vp, tab);
+    } else if (url.startsWith("duckling://search?q=")) {
+      renderSearchView(vp, tab, decodeURIComponent(url.slice("duckling://search?q=".length)));
     } else if (url.startsWith("duckling://settings")) {
       renderSettings(vp);
     } else if (url === "duckling://bookmarks" || url === "duckling://history") {
@@ -509,14 +514,148 @@
     }
   }
 
-  function renderWebFrame(vp, tab) {
+  const NON_EMBEDDABLE_HOSTS = [
+    "google.com", "duckduckgo.com", "github.com", "youtube.com", "youtu.be",
+    "instagram.com", "tiktok.com", "facebook.com", "x.com", "twitter.com",
+    "reddit.com", "netflix.com", "disneyplus.com", "amazon.de", "amazon.com",
+    "twitch.tv", "discord.com", "chatgpt.com", "claude.ai", "apple.com", "icloud.com"
+  ];
+
+  function extractYouTubeId(rawUrl) {
+    try {
+      const u = new URL(rawUrl);
+      const host = u.hostname.replace(/^www\./, "").toLowerCase();
+      if (host === "youtu.be") return u.pathname.slice(1).split("/")[0] || null;
+      if (host === "youtube.com" || host === "m.youtube.com") {
+        if (u.pathname === "/watch") return u.searchParams.get("v");
+        if (u.pathname.startsWith("/shorts/")) return u.pathname.split("/")[2] || null;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  function isKnownNonEmbeddable(rawUrl) {
+    try {
+      const host = new URL(rawUrl).hostname.replace(/^www\./, "").toLowerCase();
+      return NON_EMBEDDABLE_HOSTS.some((h) => host === h || host.endsWith("." + h));
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function renderSearchView(vp, tab, query) {
+    const primary = SEARCH_ENGINES[state.settings.searchEngine] || SEARCH_ENGINES.duckduckgo;
+    const primaryUrl = primary.url.replace("%s", encodeURIComponent(query));
+    vp.innerHTML = `
+      <div class="internal-page">
+        <div class="page-container">
+          <div class="card">
+            <div class="between">
+              <div>
+                <h2 style="margin:0 0 6px;">🔍 Suche: „${esc(query)}“</h2>
+                <div class="muted">Direkte Web-Suche in ducklingWeb (inkl. Wikipedia-Soforttreffer)</div>
+              </div>
+              <a class="btn primary" href="${esc(primaryUrl)}" target="_blank" rel="noopener noreferrer">Auf ${esc(primary.name)} öffnen ↗</a>
+            </div>
+            <div class="row" style="margin-top:12px;">
+              ${Object.entries(SEARCH_ENGINES).map(([k, v]) => `
+                <a class="btn" href="${esc(v.url.replace("%s", encodeURIComponent(query)))}" target="_blank" rel="noopener noreferrer">${esc(v.name)} ↗</a>
+              `).join("")}
+            </div>
+          </div>
+          <div class="card" id="wiki-results-card">
+            <h3>📚 Wikipedia-Sofortergebnisse (direkt hier lesbar)</h3>
+            <div class="muted" id="wiki-results-list">Lade Ergebnisse…</div>
+          </div>
+        </div>
+      </div>`;
+
+    try {
+      const resp = await fetch(`https://de.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(query)}&limit=8&namespace=0&format=json&origin=*`);
+      const data = await resp.json();
+      const titles = data[1] || [];
+      const descs = data[2] || [];
+      const links = data[3] || [];
+      const list = document.getElementById("wiki-results-list");
+      if (!list) return;
+      if (!titles.length) {
+        list.innerHTML = `<p class="muted">Keine direkten Wikipedia-Treffer. Nutze oben eine der Suchmaschinen mit 1 Klick.</p>`;
+        return;
+      }
+      list.innerHTML = titles.map((t, i) => `
+        <div class="between" style="padding:10px 0;border-top:1px solid var(--border);">
+          <div>
+            <a href="#" data-wiki-open="${esc(links[i])}" style="color:var(--accent);text-decoration:none;font-weight:600;">${esc(t)}</a>
+            <div class="muted">${esc(descs[i] || links[i])}</div>
+          </div>
+          <a class="btn" href="${esc(links[i])}" target="_blank" rel="noopener noreferrer">↗</a>
+        </div>`).join("");
+      list.querySelectorAll("[data-wiki-open]").forEach((a) => {
+        a.onclick = (e) => { e.preventDefault(); navigateTab(tab, a.dataset.wikiOpen); };
+      });
+    } catch (_) {
+      const list = document.getElementById("wiki-results-list");
+      if (list) list.innerHTML = `<p class="muted">Konnte Wikipedia-API gerade nicht erreichen. Öffne deine Suche oben direkt in ${esc(primary.name)}.</p>`;
+    }
+  }
+
+  function renderWebFrame(vp, tab, forceIframe = false) {
+    const ytId = extractYouTubeId(tab.url);
+    if (ytId) {
+      vp.innerHTML = `
+        <div class="web-frame-wrap">
+          <div class="web-frame-banner">
+            <span>▶ <b>YouTube Player</b> — Eingebettet über <code>youtube-nocookie.com</code></span>
+            <div class="row">
+              <a class="btn primary" href="${esc(tab.url)}" target="_blank" rel="noopener noreferrer">Auf YouTube öffnen ↗</a>
+              <button class="btn" id="wf-ai-ctx">✦ Side-KI</button>
+            </div>
+          </div>
+          <iframe class="web-frame" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(ytId)}" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe>
+        </div>`;
+      document.getElementById("wf-ai-ctx").onclick = () => {
+        openDrawer("ai");
+        const inp = document.getElementById("ai-prompt-input");
+        if (inp) inp.value = `Worum geht es in diesem Video: ${tab.url}`;
+      };
+      return;
+    }
+
+    if (!forceIframe && isKnownNonEmbeddable(tab.url)) {
+      vp.innerHTML = `
+        <div class="internal-page">
+          <div class="page-container">
+            <div class="card" style="text-align:center;padding:28px 20px;">
+              <h2 style="margin:0 0 8px;">🌐 ${esc(tab.title)}</h2>
+              <p class="muted" style="max-width:560px;margin:0 auto 18px;">
+                Diese Website verbietet aus Sicherheitsgründen (<code>X-Frame-Options</code> / <code>CSP</code>) das Einbetten innerhalb einer Web-App (PWA).
+                In der <b>nativen iOS-App (.ipa)</b> und <b>macOS-App (.dmg)</b> werden alle Websites direkt im Browser gerendert.
+              </p>
+              <div class="row" style="justify-content:center;">
+                <a class="btn primary" href="${esc(tab.url)}" target="_blank" rel="noopener noreferrer">Seite direkt öffnen ↗</a>
+                <button class="btn" id="wf-force-embed">Trotzdem eingebettet versuchen</button>
+                <button class="btn" id="wf-ai-ctx">✦ Mit Side-KI analysieren</button>
+              </div>
+              <div class="muted" style="margin-top:14px;font-size:12px;word-break:break-all;">${esc(tab.url)}</div>
+            </div>
+          </div>
+        </div>`;
+      document.getElementById("wf-force-embed").onclick = () => renderWebFrame(vp, tab, true);
+      document.getElementById("wf-ai-ctx").onclick = () => {
+        openDrawer("ai");
+        const inp = document.getElementById("ai-prompt-input");
+        if (inp) inp.value = `Erkläre kurz diese Website/URL: ${tab.url}`;
+      };
+      return;
+    }
+
     vp.innerHTML = `
       <div class="web-frame-wrap">
         <div class="web-frame-banner">
-          <span>🌐 <b>${esc(tab.title)}</b> — Falls eine Website die Einbettung im Web-Modus blockiert (X-Frame-Options), öffne sie direkt mit 1 Klick:</span>
+          <span>🌐 <b>${esc(tab.title)}</b> — Falls die Seite weiß bleibt (X-Frame-Options):</span>
           <div class="row">
-            <a class="btn primary" href="${esc(tab.url)}" target="_blank" rel="noopener noreferrer">In Safari / Neuem Tab öffnen ↗</a>
-            <button class="btn" id="wf-ai-ctx">✦ Mit Side-KI analysieren</button>
+            <a class="btn primary" href="${esc(tab.url)}" target="_blank" rel="noopener noreferrer">In Safari öffnen ↗</a>
+            <button class="btn" id="wf-ai-ctx">✦ Side-KI</button>
           </div>
         </div>
         <iframe class="web-frame" id="active-web-frame" src="${esc(tab.url)}" sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe>
