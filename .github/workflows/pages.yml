@@ -1,0 +1,48 @@
+name: Deploy ducklingWeb Web App (GitHub Pages)
+
+on:
+  push:
+    branches: [ "main", "master" ]
+    paths:
+      - "web/**"
+      - "assets/Duck.png"
+      - "assets/Duck_20260627114158.png"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy Apple & Web App (PWA) to GitHub Pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Build Web App (PWA) Bundle
+        run: |
+          chmod +x web/build-web.sh
+          ./web/build-web.sh
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages Artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/ducklingWeb-web-pwa
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

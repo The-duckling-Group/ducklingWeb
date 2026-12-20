@@ -36,7 +36,7 @@
 
 - **macOS (Apple Silicon & Intel):** Lade `ducklingWeb-macos-universal.dmg` (oder `.zip`) aus den [GitHub Releases](https://github.com/The-duckling-Group/ducklingWeb/releases) herunter, ziehe `ducklingWeb.app` in `Programme` und starte beim ersten Mal per Rechtsklick → **Öffnen**.
 - **iOS / iPadOS (Native App `.ipa`):** Lade `ducklingWeb-ios-universal.ipa` aus den [GitHub Releases](https://github.com/The-duckling-Group/ducklingWeb/releases) herunter und installiere sie kostenlos über **AltStore**, **SideStore**, **Sideloadly** oder **TrollStore**.
-- **Web App / PWA (iPhone, iPad, Mac & alle Browser):** Lade `ducklingWeb-web-pwa.zip` aus den [GitHub Releases](https://github.com/The-duckling-Group/ducklingWeb/releases) herunter (inkl. 1-Klick-Starter `Start-ducklingWeb-macOS.command`) oder öffne sie in Safari → **Teilen → Zum Home-Bildschirm**.
+- **Web App / PWA (iPhone, iPad, Mac & alle Browser):** Öffne direkt **[https://the-duckling-group.github.io/ducklingWeb/](https://the-duckling-group.github.io/ducklingWeb/)** in Safari → **Teilen (□↑) → Zum Home-Bildschirm** (kein Download, kein Entpacken, kein PC nötig!). Alternativ für Offline-Hosting: `ducklingWeb-web-pwa.zip` aus den [GitHub Releases](https://github.com/The-duckling-Group/ducklingWeb/releases) (inkl. 1-Klick-Starter `Start-ducklingWeb-macOS.command` für macOS).
 
 Selbst bauen auf macOS:
 ```bash

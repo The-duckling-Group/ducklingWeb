@@ -246,7 +246,8 @@ jobs:
           - **\`ducklingWeb-ios-universal.ipa\`** — Native iOS-App mit Rust-Browserkern (\`libducklingweb.a\`) + WKWebView für kostenloses Sideloading via **AltStore**, **SideStore**, **Sideloadly** oder **TrollStore**.
 
           ### 3. Apple & Universal Web App (PWA — Sofort nutzbar ohne App Store & ohne PC!)
-          - **\`ducklingWeb-web-pwa.zip\`** — Vollständige, offline-fähige Web-App-Edition inkl. 1-Klick macOS-Starter (\`Start-ducklingWeb-macOS.command\`). Auf iPhone/iPad in Safari über **Teilen → Zum Home-Bildschirm** als echte Vollbild-App installierbar — mit Tabs, Gruppen, 13 Themes, \`userChrome.css\`, Duckling Shield, Extension Studio, Side-KI (Gemini Direct API), Tresor & JSON-Sync!
+          - **Direkt in Safari öffnen (iPhone, iPad & Mac):** 👉 **[https://the-duckling-group.github.io/ducklingWeb/](https://the-duckling-group.github.io/ducklingWeb/)** → in Safari auf **Teilen (□↑) → „Zum Home-Bildschirm“** tippen! (Kein Entpacken in der Dateien-App nötig!)
+          - **\`ducklingWeb-web-pwa.zip\`** — Offline-/Self-Hosting-Paket inkl. 1-Klick macOS-Starter (\`Start-ducklingWeb-macOS.command\`) für lokalen Betrieb am Mac/PC.
 
           ### 4. Android (Smartphone & Tablet — Android 8.0+ / API 26–35)
           - **\`ducklingWeb-android-universal.apk\`** — Signierte Universal-APK (\`arm64-v8a\`, \`armeabi-v7a\`, \`x86_64\`) mit nativem Rust-Browserkern (\`libducklingweb.so\`).
