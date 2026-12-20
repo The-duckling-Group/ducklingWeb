@@ -89,7 +89,7 @@ jobs:
 
   build-macos:
     name: macOS Universal (Apple Silicon + Intel — WKWebView)
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -117,7 +117,7 @@ jobs:
 
   build-ios:
     name: iOS / iPadOS Universal IPA (Rust Core + WKWebView, Sideload)
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
